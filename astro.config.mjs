@@ -5,8 +5,9 @@ import react from '@astrojs/react';
 
 // Static output deploys to Vercel or Netlify without an adapter.
 export default defineConfig({
-  site: 'https://generalstan.github.io',
-  base: '/ify-not-iffy',
+  // Custom domain (Nov 28, 2026): GitHub Pages serves it at the root, with public/CNAME.
+  site: 'https://www.ifynotiffy.com',
+  base: '/',
   output: 'static',
   integrations: [mdx(), react()],
   // The Leta components (step 1.0 light/dark compare) import CSS and fonts from their packages,

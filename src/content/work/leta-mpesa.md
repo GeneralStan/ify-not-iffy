@@ -13,10 +13,10 @@ facts:
   platform: Mobile
   tools: Claude, Figma Make, Nano Banana Pro, Flora AI
 metrics:
-  - value: '-69%'
-    label: Time to value after launch
-  - value: 15%
-    label: Open-to-delivery conversion, up from 4.7%
+  - value: 69% faster
+    label: Time to first delivery
+  - value: 3x conversion
+    label: From 4.7% to 15% of app visitors
 # Figma hero 4307:55907 (Amber/150, no stroke).
 hero:
   kind: image
@@ -105,6 +105,16 @@ sections:
             src: /work/leta-mpesa/edge-2-2a.webp
             alt: Searching for drivers, with timed updates saying it is taking longer than usual and that driver availability is limited.
             caption: Searching for drivers
+            # The broadcast pulse (my-portfolio-materials/leta-mpesa, 1/3 scale, its own frame timing) on the
+            # first phone's map, built over a ring-free patch of that map and clipped at the bottom sheet.
+            overlay:
+              src: /work/leta-mpesa/finding-drivers.webp
+              still: /work/leta-mpesa/finding-drivers-still.webp
+              alt: ''
+              x: 19.531
+              y: 60.75
+              w: 10.840
+              ratio: 1.7619
           - kind: image
             src: /work/leta-mpesa/edge-2-2b.webp
             alt: Delivery failed with the driver returning, paying the return fee, sharing the secure PIN at pickup, and the return complete.
