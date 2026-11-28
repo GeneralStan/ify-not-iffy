@@ -249,7 +249,7 @@
 
 .finding__icon {
   margin-bottom: 8px;
-  color: var(--color-stone-600);
+  color: var(--color-stone-800); /* Figma icon strokes are Stone/800 (#44442B) */
 }
 
 .finding__title,
@@ -367,6 +367,11 @@
   width: min(720px, 100%);
   text-align: center;
   color: var(--color-stone-900);
+}
+
+/* A paragraph under the visuals (Figma "Frame 1000004265"): the step's 24 gap above it, no pull-up. */
+.case-step__body--after {
+  margin-top: 0;
 }
 
 /* ===== Image blocks: Stone/100 with a Stone/150 edge, 400 tall at 1024 (radius 8); captions
@@ -711,6 +716,56 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
 
 .case-sheet__scroll:focus {
   outline: none;
+}
+
+/* ===== Reading progress =====
+   The prompt's "bar" type, in plain CSS: a 2px Stone/950 line along the top edge of the sheet,
+   inside the top blur band, scaled from the left by --read (0 to 1, set from the sheet's own
+   scroller in case-sheet.ts). Transform only and no transition, so it follows the scroll 1:1. It
+   shows with the top blur, once there is content above. Phones: clipped by the sheet's rounded top
+   corners. Desktop: over the content column, like the blur band. */
+.case-progress {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms var(--motion-ease-fade);
+}
+
+.case-progress span {
+  display: block;
+  height: 2px;
+  background: var(--color-stone-950);
+  transform-origin: left center;
+  transform: scaleX(var(--read, 0));
+}
+
+.case-sheet__panel.has-above .case-progress {
+  opacity: 1;
+}
+
+/* Phones and tablets: the sheet's top edge meets the dark backdrop, where a dark line vanishes, so
+   the bar sits 4px down inside the sheet and clears its 20px rounded corners. */
+@media (max-width: 1023px) {
+  .case-progress {
+    top: 4px;
+    left: 20px;
+    right: 20px;
+    border-radius: 1px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .case-progress {
+    left: 216px;
+    border-radius: 0;
+  }
 }
 
 /* ===== Scroll edges inside the drawer and sheet =====

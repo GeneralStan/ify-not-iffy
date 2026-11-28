@@ -1,9 +1,9 @@
 ---
-# Same copy and images as the Leta case study (Figma "Inner Page" 4192:24706), shown here until this
-# case study's own copy is written.
+# Figma "Inner Page — Leta M-Pesa Mini App (draft)" 4307:55904, enumerated Nov 28, 2026. Every image box
+# is exported whole from Figma at 2x (public/work/leta-mpesa/).
 title: Boosting conversion by simplifying delivery booking and payment in the Leta Express M-Pesa mini-app
 name: Leta M-Pesa Mini App
-summary: Rebuilding design system components and new features with AI to improve usability and delivery times.
+summary: Simplifying delivery booking and payment in the Leta Express mini-app inside M-PESA cut time to value by 69% and raised open-to-delivery conversion from 4.7% to 15%.
 order: 2
 tags:
   - Leta Technologies
@@ -11,138 +11,132 @@ tags:
 facts:
   role: Lead Product Designer
   platform: Mobile
-  tools: Claude Code, MCPs, Figma, Jitter
-# Labels as in the wireframe. The playbook asks each label to say what it is compared against.
+  tools: Claude, Figma Make, Nano Banana Pro, Flora AI
 metrics:
-  - value: 98%
-    label: Task Success Rate
-  - value: +20%
-    label: Order Fulfilment
-  - value: 100+
-    label: Components
-# Figma M-Pesa draft hero 4307:55907.
+  - value: '-69%'
+    label: Time to value after launch
+  - value: 15%
+    label: Open-to-delivery conversion, up from 4.7%
+# Figma hero 4307:55907 (Amber/150, no stroke).
 hero:
   kind: image
   src: /work/leta-mpesa/hero.webp
-  alt: Two screens of the Leta mini app in M-PESA for Business, the Home page with operating hours and a delivery in transit.
+  alt: Two screens of the Leta Express mini app, the Home page with operating hours and a delivery in transit.
 overview:
-  body: Leta's software helps delivery businesses run their orders. Dispatchers assign each order to a driver and track it until drop-off. Their everyday tasks took too many steps, and testing fixes in Figma was slow. I rebuilt the design system in code with Claude Code, wrote six specs, and built a working prototype dispatchers have tested.
+  body: |-
+    Leta's mini app lets merchants and everyday users in Kenya request, pay for and track last-mile deliveries inside the M-PESA app, where they already buy airtime, send money and take loans. I led the design in a one-week sprint, a third of the usual three weeks, using AI for journeys, PRDs and visual assets. After launch, few merchants who opened the app booked a delivery. I cut the steps on that path, which reduced time to value by 69% and raised conversion from 4.7% to 15%.
   visuals:
     - kind: image
-      src: /work/leta-design-system/overview.webp
-      alt: The order map showing a driver heading to the drop-off, beside a Trip started card.
+      src: /work/leta-mpesa/overview.webp
+      alt: "Three screens of the mini app: a completed delivery with its timeline, the Deliveries status filter, and a driver back at pickup with the secure PIN."
 problem:
-  # Not in the wireframe yet. Earlier draft: "Things move fast at Leta, and building interactive
-  # prototypes in Figma was slowing design to developer handoff. Under that sat a dispatcher platform
-  # built around data, not workflows: order creation took 3m 22s against a 2-minute target."
   findings:
-    - icon: eye-off
-      title: Visibility issues
-      body: The platform hid trouble - nothing warned a dispatcher that an order was delayed, or that an order broadcasted to nearby drivers was not accepted and activity logs were difficult to scan.
-    - icon: zap-off
-      title: Inefficient workflows
-      body: Dispatchers' most common tasks were slow. Creating an order took 3 minutes 22 seconds, against a 2-minute target. Delivery routes were not visible so this made it harder to plan deliveries.
-    - icon: phone-off
-      title: Response failure
-      body: Dispatchers had zero visibility on unassigned or delayed orders. They also had no way to quickly reassign drivers or act on multiple orders within trips.
-  hmw: How might we give dispatchers the ability to predict and act on delays before customers feel them?
+    - icon: hand-tap
+      title: Too many steps
+      body: Only 4.7% of merchants who opened the mini app went on to create a delivery. The path from entering the app to booking one had too many screens and taps.
+    - icon: credit-card-off
+      title: Failed payments
+      body: A low M-PESA balance or an interrupted payment failed the delivery, and the merchant had to create it again from the start.
+    - icon: sunset
+      title: Limited operating hours
+      body: Riders were available from 8am to 10pm daily and users, unaware of these hours, tried to create deliveries outside this window and reached dead ends.
+  hmw: How might we simplify delivery booking, clarify rider availability, and help users recover from payment failures without starting over?
   hmwImage: /work/leta-design-system/hmw-illustration.webp
   visuals:
     - kind: image
-      src: /work/leta-design-system/journey.webp
-      alt: Two user journey maps, for routine monitoring of orders and drivers and for handling order delays.
-      caption: User Journey Mapping
-# Earlier step drafts, before the wireframe (kept for the copy pass):
-# - Rebuilt the design system first, as the base for everything after.
-# - Wrote six specs that bake in behaviour: tables that hold different data types, how flows connect,
-#   what stops working when a toggle is off, and how the order management pieces fit together.
-# - Built three Claude Code skills and the playground. AI executed. Every decision, review, and QA
-#   pass stayed with me.
-# - Product decisions to pick from: notifications as a ledger, depot as a filter, single-driver
-#   dispatch, killing the order creation wizard.
+      src: /work/leta-mpesa/flow-map.webp
+      alt: A flow map of creating a delivery, from Home to payment.
+      caption: Creating a delivery flow map
 sections:
-  - title: How I built it
+  - title: Reducing taps
     steps:
-      - title: Rebuilding the design system before redesigning a single screen
-        body: Dispatchers needed a full view of operations. They had to quickly identify depots with unassigned orders and whether those orders were slightly delayed, or critically delayed. They also needed to view the drop-off locations of unassigned orders to determine where deliveries needed to happen. Finally, they required access to live delivery metrics on the map without interrupting the view.
+      - title: Onboarding and home page revamp
+        body: Booking meant moving through several screens and tabs before paying. Inside a super app, where people arrive with one goal and leave quickly, every extra screen cost us users. The previous onboarding carousel became a single screen with the core promise and one button.
         visuals:
           - kind: image
-            src: /work/leta-design-system/built-1-0.webp
-            alt: The Dispatch menu with Assisted Dispatch and Assign Driver, the bulk action bar, and the Reschedule Order dialog.
+            src: /work/leta-mpesa/reducing-1-0a.webp
+            alt: The new single onboarding screen beside the redesigned Home page.
+            caption: New feature copy for merchants and everyday users, plus a refreshed homepage to help more users start a booking.
           - kind: image
-            src: /work/leta-design-system/older-explorations.webp
-            alt: Two earlier login screen explorations.
-            caption: Older Explorations
-      - title: Specs, skills and an interactive prototype
-        body: Dispatchers needed a full view of operations. They had to quickly identify depots with unassigned orders and whether those orders were slightly delayed, or critically delayed. They also needed to view the drop-off locations of unassigned orders to determine where deliveries needed to happen. Finally, they required access to live delivery metrics on the map without interrupting the view.
+            src: /work/leta-mpesa/reducing-1-0b.webp
+            alt: The three old onboarding carousel screens and the old Home page.
+            caption: Previous onboarding carousels
+        after: The old Home was an empty state with one Create Delivery button at the top and the tab bar at the bottom. Analytics and user interviews revealed that users scan the middle of the screen and because it was empty, many drifted into other tabs and away from booking, or opened Create Delivery with no reason to push through its many screens.
+      - title: Simplifying delivery booking
+        body: |-
+          The redesigned homepage offers two ways to start a booking: enter a destination in the “Where to deliver?” address card or choose from the “What are you sending?” tiles below. The address card shows the pickup point and uses a familiar ride-hailing pattern, while the tiles sit within easy thumb reach. The destination entered or item selected is pre-filled when entering delivery details.
         visuals:
-          - kind: placeholder
           - kind: image
-            src: /work/leta-design-system/older-explorations.webp
-            alt: Two earlier login screen explorations.
-            caption: Older Explorations
-  - title: Acting on delays
+            src: /work/leta-mpesa/reducing-1-1.webp
+            alt: Three Create Delivery screens, with the receiver and item sections sliding in once both addresses are set.
+            caption: Once both addresses are set, the receiver and item sections slide in on the same screen
+        after: Two decisions addressed pickup failures and insurance costs. Size and weight fields, with preselected defaults, gave delivery partners the details to assign suitable vehicles and avoid sending bicycles for packages they could not carry. An optional KES 30 fee was introduced to help recover insurance costs; users received the same coverage whether they paid or not.
+      - title: Faster review and payment
+        body: I simplified the cluttered Review Delivery screen, grouping pickup, drop-off and item details near the map, and pickup notes with delivery instructions. Payment and essential information sat at the bottom, where session recordings showed users checked costs. Drop-offs decreased after the redesign.
+        visuals:
+          - kind: image
+            src: /work/leta-mpesa/reducing-1-2a.webp
+            alt: The redesigned Review Delivery screen at two scroll positions, the delivery checklist and Edit Locations.
+            caption: Leta Express runs inside M-PESA, merchants and everyday users pay directly from their wallet balance before a delivery is created.
+          - kind: image
+            src: /work/leta-mpesa/reducing-1-2b.webp
+            alt: The previous Review Delivery screen across three long scrolls, with a note that the new version combines them.
+            caption: The previous Review Delivery screen was cluttered and required too much scrolling, especially on smaller devices.
+  - title: Edge cases
     steps:
-      - title: Rebuilding the design system before redesigning a single screen
-        body: Dispatchers needed a full view of operations. They had to quickly identify depots with unassigned orders and whether those orders were slightly delayed, or critically delayed. They also needed to view the drop-off locations of unassigned orders to determine where deliveries needed to happen. Finally, they required access to live delivery metrics on the map without interrupting the view.
+      - title: Failed payments
+        body: With upfront M-PESA payments, a low balance or interrupted payment meant starting over. Unpaid bookings are saved as Unpaid Deliveries for 24 hours, letting users complete payment from Home or Deliveries without re-entering their details.
         visuals:
           - kind: image
-            src: /work/leta-design-system/built-1-0.webp
-            alt: The Dispatch menu with Assisted Dispatch and Assign Driver, the bulk action bar, and the Reschedule Order dialog.
-          - pair:
-              - kind: image
-                src: /work/leta-design-system/before.webp
-                alt: The old Orders screen, with filters in a long dropdown.
-                caption: Before
-              - kind: image
-                src: /work/leta-design-system/after.webp
-                alt: The new Deliveries screen, with depot filters and unassigned and delayed counts.
-                caption: After
-      - title: Scoped feature specs then built a prototype to test
-        body: Dispatchers needed a full view of operations. They had to quickly identify depots with unassigned orders and whether those orders were slightly delayed, or critically delayed. They also needed to view the drop-off locations of unassigned orders to determine where deliveries needed to happen. Finally, they required access to live delivery metrics on the map without interrupting the view.
+            src: /work/leta-mpesa/edge-2-0.webp
+            alt: Payment unsuccessful, Home with an unpaid deliveries banner, the Unpaid Deliveries list, and Review Delivery prompting to complete payment.
+            caption: Completing payment for unpaid deliveries
+      - title: Limited operating hours
+        body: The booking flow hadn’t accounted for the 10 p.m. cut-off, leaving after-hours users at a dead end. We now show our operating hours (8 a.m.–10 p.m.) and let users book after hours. The final screen asks them to return to pay from 8 a.m., and we send an SMS reminder when service resumes.
         visuals:
-          - kind: placeholder
           - kind: image
-            src: /work/leta-design-system/older-explorations.webp
-            alt: Two earlier login screen explorations.
-            caption: Older Explorations
-  - title: Completing daily tasks faster
-    nav: Faster workflows
+            src: /work/leta-mpesa/edge-2-1.webp
+            alt: Home showing rider hours, the operating hours sheet, Review Delivery saying riders are off until 8 AM, and Home with a banner to pay from 8 AM.
+            caption: Booking deliveries outside operating hours
+      - title: Managing delays & returning packages
+        body: To reduce uncertainty when searching for drivers, I introduced timed status updates that acknowledged delays and reassured users that the search continued, helping users wait rather than cancel. For failed deliveries, the app also guided senders through returns, letting them pay the return fee and share a payment confirmation code with the driver before receiving their package back.
+        visuals:
+          - kind: image
+            src: /work/leta-mpesa/edge-2-2a.webp
+            alt: Searching for drivers, with timed updates saying it is taking longer than usual and that driver availability is limited.
+            caption: Searching for drivers
+          - kind: image
+            src: /work/leta-mpesa/edge-2-2b.webp
+            alt: Delivery failed with the driver returning, paying the return fee, sharing the secure PIN at pickup, and the return complete.
+            caption: Receiving a package after a failed drop-off
+  - title: What’s next
     steps:
-      - title: Acting from the table
-        body: Clickable rows (before, only an edit button at the end of the row worked), the right-click menu, multi-select with a toolbar that counts selected orders and explains blocked actions in tooltips, and actions that change with the order's status.
+      - title: Live tracking for the receiver
+        body: Every delivery will send the receiver an SMS with a tracking link. It opens in a browser, so the receiver won't need M-PESA or the mini app. They'll see who sent the package, a live map once a driver has picked up the package, estimated arrival time, the driver's details, and a PIN to give at the door.
         visuals:
           - kind: image
-            src: /work/leta-design-system/built-1-0.webp
-            alt: The Dispatch menu with Assisted Dispatch and Assign Driver, the bulk action bar, and the Reschedule Order dialog.
-          - pair:
-              - kind: image
-                src: /work/leta-design-system/before.webp
-                alt: The old Orders screen, with filters in a long dropdown.
-                caption: Before
-              - kind: image
-                src: /work/leta-design-system/after.webp
-                alt: The new Deliveries screen, with depot filters and unassigned and delayed counts.
-                caption: After
-      - title: Reassigning and rescheduling
-        body: Dispatchers needed a full view of operations. They had to quickly identify depots with unassigned orders and whether those orders were slightly delayed, or critically delayed. They also needed to view the drop-off locations of unassigned orders to determine where deliveries needed to happen. Finally, they required access to live delivery metrics on the map without interrupting the view.
-        visuals:
-          - kind: placeholder
+            src: /work/leta-mpesa/next-3-0a.webp
+            alt: The receiver's tracking page while the order is prepared, on the way and on arrival, each showing the secure PIN.
+            caption: The PIN stays visible at every stage, so the receiver has it ready when the driver arrives.
           - kind: image
-            src: /work/leta-design-system/older-explorations.webp
-            alt: Two earlier login screen explorations.
-            caption: Older Explorations
-results:
-  title: Feedback
-  quotes:
-    - text: I now understand what's happening with an order in chronological order. Broadcasting details are much clearer as well.
-    - text: I spend most of the day in front of the screen, managing orders and drivers. So dark mode makes it easier for me to work.
+            src: /work/leta-mpesa/next-3-0b.webp
+            alt: The receiver's tracking page for a delivery that could not be completed, and a completed delivery being rated.
+            caption: Handling failed & completed deliveries
+        after: 'When a package comes from a merchant account, the receiver will be able to rate two things once it arrives: the delivery and the items. Delivery ratings come with quick tags such as driver behaviour and delivery speed. Item ratings can include a short written review.'
+      - title: Ratings for merchants
+        body: Merchants will see their average rating and review count on their Profile, and can open the full list to filter by date or rating. For small sellers who don't have a shop or website, this is their first public record of how customers feel, and a reason to keep sending through Leta Express.
+        visuals:
+          - kind: image
+            src: /work/leta-mpesa/next-3-1.webp
+            alt: A merchant's Profile with a 4.5 rating, the full list of reviews, and item ratings with the reviews filter.
+      - title: Referrals
+        body: Merchants and everyday senders will get a personal code to share. When five friends each send their first delivery using that code, the sender's next delivery is free.
+        visuals:
+          - kind: image
+            src: /work/leta-mpesa/next-3-2.webp
+            alt: The referral screen with a personal code and five-friend progress, and the free delivery unlocked.
 takeaways:
-  - title: Fast prototyping can't replace early collaboration
+  - title: Conversion came from removing friction
     body: |-
-      Once I could build screens in hours instead of days, I started polishing flows solo before weekly reviews. Without early input, engineering would catch a technical limit or an unscoped workflow in the room, forcing me to rebuild, like the orders table I redid several times. Building had gotten cheap, yet a B2B product like this still has to be worked out with the people who know how deliveries run and how the system works underneath.
-
-      To bring the engineers and product owners closer to the project, I deployed and shared the interactive prototype and opened the repository for engineers to fork and test in their own sandboxes.
-  - title: Building fast showed me how much I was working alone
-    body: Dispatchers needed a full view of operations. They had to quickly identify depots with unassigned orders and whether those orders were slightly delayed, or critically delayed. They also needed to view the drop-off locations of unassigned orders to determine where deliveries needed to happen. Finally, they required access to live delivery metrics on the map without interrupting the view.
+      Removing steps helped conversion more than any visual change. Saving people’s progress meant a failure became a delay, not a reason to start over. I also learned to ask about real-world limits earlier: rider availability was our biggest blind spot, and we’d missed it in planning.
 ---

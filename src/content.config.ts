@@ -39,7 +39,7 @@ const visual = z.object({
 const block = z.union([visual, z.object({ pair: z.tuple([visual, visual]) })]);
 
 /** Line icons for "What we uncovered" (Figma 4110:3586). */
-const findingIcon = z.enum(['eye-off', 'zap-off', 'phone-off']);
+const findingIcon = z.enum(['eye-off', 'zap-off', 'phone-off', 'hand-tap', 'credit-card-off', 'sunset']);
 
 /** A word-for-word quote, attributed by role and context, never by name ("Dispatcher, grocery client"). */
 const quote = z.object({ text: z.string(), by: z.string().optional() });
@@ -51,6 +51,8 @@ const step = z.object({
   /** About 100 words: problem and evidence, the option dropped and why, what was built, the result. */
   body: z.string(),
   visuals: z.array(block).default([]),
+  /** Optional paragraph under the visuals (M-Pesa 1.0, 1.1, 3.0): what the images led to. */
+  after: z.string().optional(),
   /** Optional pull quote beside the step it proves; at most one per case study. */
   quote: quote.optional(),
 });

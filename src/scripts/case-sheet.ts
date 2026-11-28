@@ -474,12 +474,15 @@ function chrome() {
     node.append(el('span', ''), el('span', ''));
     return node;
   };
-  panel.append(grab, closeButton(), edge('top'), edge('bottom'), scroll);
+  // Reading progress (scaled by --read, which bindEdges sets).
+  const progress = el('div', 'case-progress', { 'aria-hidden': 'true' });
+  progress.append(el('span', ''));
+  panel.append(grab, closeButton(), progress, edge('top'), edge('bottom'), scroll);
   node.append(backdrop, panel);
   return node;
 }
 
-/* ---------- Scroll edges: blur only where there is more to scroll ---------- */
+/* ---------- Scroll edges: blur only where there is more to scroll; reading progress ---------- */
 function bindEdges(panel: HTMLElement) {
   const scroller = panel.querySelector<HTMLElement>('[data-sheet-scroll]');
   if (!scroller) return () => undefined;
@@ -489,6 +492,9 @@ function bindEdges(panel: HTMLElement) {
     const { scrollTop, scrollHeight, clientHeight } = scroller;
     panel.classList.toggle('has-above', scrollTop > 2);
     panel.classList.toggle('has-below', scrollTop + clientHeight < scrollHeight - 2);
+    // Reading progress, 0 to 1 through the case study (the bar at the top edge scales by it).
+    const max = scrollHeight - clientHeight;
+    panel.style.setProperty('--read', max > 0 ? Math.min(1, Math.max(0, scrollTop / max)).toFixed(4) : '0');
   };
   const queue = () => {
     if (!frame) frame = requestAnimationFrame(update);

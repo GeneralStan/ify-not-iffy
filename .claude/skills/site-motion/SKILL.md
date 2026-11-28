@@ -68,6 +68,10 @@ Ported from the Nnamdi site's `<Reveal>` to vanilla: `src/scripts/reveal.ts` + `
 
 `src/scripts/cursor-tooltip.ts`: any `[data-tooltip="text"]` shows the Figma Tooltip pill (4042:3946) that trails the pointer (lerp 0.22, translate only) and scales in from 0.8. Fine pointers only. Case study cards use it ("View details").
 
+## Reading progress (case studies)
+
+`.case-progress` in the drawer and on a case study's own page: a 2px Stone/950 bar along the sheet's top edge, inside the top blur band (desktop: over the content column only). `bindEdges()` in `src/scripts/case-sheet.ts` sets `--read` (0 to 1) from the sheet's own scroller, and the bar is `transform: scaleX(var(--read))` with no transition, so it tracks the scroll 1:1 and needs no reduced-motion change. It fades in with the top blur. Built in plain CSS rather than the framer-motion component the owner pasted (Nov 28, 2026): the site has no Tailwind or framer-motion, and the case study scrolls inside the sheet, not the window.
+
 ## Logo home
 
 Both logos (`a[data-home]`) go to Work with the hero in view: on Work they smooth-scroll to the top, elsewhere they change page without landing docked.
