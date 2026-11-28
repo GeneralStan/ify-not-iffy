@@ -52,6 +52,23 @@ const SCREEN = 16 / 10;
 
 export const pieces: Piece[] = [
   {
+    // Face scan: the "Start face scan" onboarding screen (wrinkle, acne and oily-skin nodes pinned to a
+    // smiling, winking face) baked into an iPhone 17 Lavender bezel on the tile colour (#F6F6F1), the
+    // same canvas shape as LETA Express (960x1232 is 640x822 at 1.5x). H.264 MP4 + VP9 WebM, 4 s loop,
+    // rendered by playground-sims/face-scan/render.py. The bezel is Apple's: see playground-sims/face-scan/README.md.
+    title: 'Face scan',
+    categories: ['Motion', 'Product'],
+    aspect: 960 / 1232,
+    transparent: true,
+    video: {
+      src: '/playground/face-scan.mp4',
+      webm: '/playground/face-scan.webm',
+      poster: '/playground/face-scan-poster.webp',
+    },
+  },
+  { title: 'Medal badges', categories: ['Motion', 'Illustration'], aspect: 1, badges: true },
+  { title: '3D piece', categories: ['3D'], aspect: 1, placeholder: true },
+  {
     // LETA Express home entrance, recorded from playground-sims/leta-express with no background:
     // VP9-alpha WebM and HEVC-alpha MP4, 640x822 (record.mjs --bg transparent).
     title: 'LETA Express home entrance',
@@ -64,9 +81,6 @@ export const pieces: Piece[] = [
       poster: '/playground/leta-express-poster.webp',
     },
   },
-  { title: 'Medal badges', categories: ['Motion', 'Illustration'], aspect: 1, badges: true },
-  { title: '3D piece', categories: ['3D'], aspect: 1, placeholder: true },
-  { title: 'Illustration', categories: ['Illustration'], aspect: 4 / 5, placeholder: true },
   { title: 'Motion piece', categories: ['Motion'], aspect: PHONE, placeholder: true },
   { title: 'Product piece', categories: ['Product'], aspect: PHONE, placeholder: true },
   { title: '3D piece', categories: ['3D'], aspect: SCREEN, placeholder: true },
