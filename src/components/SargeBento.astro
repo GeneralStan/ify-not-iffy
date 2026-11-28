@@ -1,0 +1,72 @@
+---
+/** Playground: the Sarge feature bento (Figma "Sarge Landing Page" 4403:14442), animated by
+    src/scripts/sarge-bento.ts. The images are the vectors at rest (my-portfolio-materials/sarge). */
+import { withBase } from '../lib/url';
+const columns = [
+  [
+    { id: 'expense', order: 0, h: 473, label: 'Expense Tracking: a bar chart of total expenses with two cursors reading amounts.' },
+    { id: 'invoice', order: 2, h: 392, label: 'Smart Invoice Management: two invoices, with cursors sending an alert and resolving.' },
+  ],
+  [
+    { id: 'view360', order: 1, h: 371, label: '360 Financial Intelligence: payments, salaries and cloud expenses along an arc.' },
+    { id: 'cash', order: 3, h: 494, label: 'Predictive Cash Flow: 25 invoices and a 57% payment delay probability.' },
+  ],
+];
+---
+
+<div class="sarge">
+  {columns.map((cards) => (
+    <div class="sarge__column">
+      {cards.map((card) => (
+        <div class="sarge__card" data-sarge={card.id} data-order={card.order} style={`aspect-ratio: 589 / ${card.h};`} role="img" aria-label={card.label}>
+          <img src={withBase(`/playground/sarge/${card.id}.svg`)} alt="" loading="lazy" decoding="async" width="589" height={card.h} />
+        </div>
+      ))}
+    </div>
+  ))}
+</div>
+
+<script>
+  import { bindSarge } from '../scripts/sarge-bento';
+  bindSarge();
+  document.addEventListener('astro:page-load', bindSarge);
+</script>
+
+<style is:global>
+  /* G, the owner's pick (Nov 28, 2026): its own full row at its natural height, on its dark
+     background. Phones stack the cards in reading order. */
+  .sarge {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+    width: 100%;
+  }
+  .sarge__column {
+    display: grid;
+    gap: 16px;
+  }
+  .sarge__card :is(img, svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .sarge__card svg path,
+  .sarge__card svg rect {
+    vector-effect: none;
+  }
+  @media (max-width: 767px) {
+    .sarge,
+    .sarge__column {
+      display: contents;
+    }
+    .play-tile__sarge {
+      display: grid;
+      gap: 12px;
+    }
+    .sarge__card[data-order='0'] { order: 0; }
+    .sarge__card[data-order='1'] { order: 1; }
+    .sarge__card[data-order='2'] { order: 2; }
+    .sarge__card[data-order='3'] { order: 3; }
+  }
+</style>

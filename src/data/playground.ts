@@ -45,6 +45,12 @@ export interface Piece {
   /** The medal badges (Figma 4179:24004): gold, silver and bronze drifting across the tile, each
       turning like a coin. Fills the tile instead of sitting at `aspect`. */
   badges?: boolean;
+  /** Takes a full row of its own wherever it falls, at every filter and screen size. */
+  ownRow?: boolean;
+  /** The media runs to the tile's edges, with no margin. Phones: the tile takes the media's shape. */
+  edge?: boolean;
+  /** The Sarge feature bento (src/components/SargeBento.astro), at its natural height. */
+  sarge?: boolean;
 }
 
 const PHONE = 9 / 19.5;
@@ -66,7 +72,20 @@ export const pieces: Piece[] = [
   },
   { title: 'Medal badges', categories: ['Motion', 'Illustration'], aspect: 1, badges: true },
   { title: '3D piece', categories: ['3D'], aspect: 1, placeholder: true },
-  { title: 'Illustration', categories: ['Illustration'], aspect: 4 / 5, placeholder: true },
+  {
+    // "Real plan(Final).mp4" (1200 x 676, 60fps), re-encoded. Frame K.
+    title: 'A real plan for clear skin',
+    categories: ['Motion'],
+    aspect: 1200 / 676,
+    ownRow: true,
+    edge: true,
+    video: {
+      src: '/playground/real-plan.mp4',
+      webm: '/playground/real-plan.webm',
+      poster: '/playground/real-plan-poster.webp',
+    },
+  },
+  { title: 'Sarge feature bento', categories: ['Motion', 'Product'], aspect: 1240 / 929, ownRow: true, sarge: true },
   { title: 'Motion piece', categories: ['Motion'], aspect: PHONE, placeholder: true },
   { title: 'Product piece', categories: ['Product'], aspect: PHONE, placeholder: true },
   { title: '3D piece', categories: ['3D'], aspect: SCREEN, placeholder: true },
@@ -81,14 +100,25 @@ const SIZE: Record<RowType, number> = { full: 1, two: 2, three: 3, bento: 3 };
  * next row needs, the largest row type that fits takes them (three or bento → two → full).
  * Shared by the page (first render) and its script (filters and breakpoint changes).
  */
-export function layoutRows(count: number, pattern: RowType[]): Array<{ type: RowType; size: number }> {
+export function layoutRows(count: number, pattern: RowType[], own: boolean[] = []): Array<{ type: RowType; size: number }> {
   const rows: Array<{ type: RowType; size: number }> = [];
   let left = count;
   let i = 0;
   while (left > 0) {
+    const at = count - left;
+    if (own[at]) {
+      // A piece with its own row takes the place of a full row if one is due, else it is added.
+      if (pattern[i % pattern.length] === 'full') i += 1;
+      rows.push({ type: 'full', size: 1 });
+      left -= 1;
+      continue;
+    }
+    // A row never runs past the next piece that needs its own.
+    const next = own.indexOf(true, at);
+    const room = next < 0 ? left : next - at;
     let type = pattern[i % pattern.length];
     i += 1;
-    if (SIZE[type] > left) type = left >= 2 ? 'two' : 'full';
+    if (SIZE[type] > room) type = room >= 2 ? 'two' : 'full';
     rows.push({ type, size: SIZE[type] });
     left -= SIZE[type];
   }

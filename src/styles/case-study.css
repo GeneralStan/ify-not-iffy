@@ -143,13 +143,13 @@
   color: var(--color-stone-900);
 }
 
-/* Phones: a two-column grid. Role at the far left, Platform in the right column; Tools goes under
-   Role in the same column and wraps at the 24px gutter, so it never runs under Platform. */
+/* Phones: two equal columns, 24 apart. Role and Tools on the left, Platform (and a Timeline) on the
+   right; text wraps at its own column's edge, so neither side outweighs the other. */
 @media (max-width: 767px) {
   .case-facts {
     width: 100%;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px 24px;
     justify-content: stretch;
   }
@@ -753,7 +753,7 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
    - hand-tap: the hand taps towards the contact point; the radiating lines pulse with each tap.
    - credit-card-off: every line is drawn in turn (outline, stripe, detail), the slash last; hold;
      fade; repeat.
-   - sunset: the rays breathe in and out from the sun; the half sun drifts a little left and right.
+   - sunset: the rays breathe in and out from the sun; the half sun stays still.
    - eye-off: the eye blinks once, then the slash draws.
    - zap-off: the bolt flickers twice, then the slash draws.
    - phone-off: the phone rings (a short wiggle), then the slash draws. */
@@ -777,7 +777,6 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
   .finding.is-in .finding__icon--credit-card-off .p3 { animation: fi-draw-slash 5s linear infinite; }
 
   .finding.is-in .finding__icon--sunset .p1 { transform-origin: 16px 20px; animation: fi-rays 3.2s ease-in-out infinite; }
-  .finding.is-in .finding__icon--sunset .p0 { animation: fi-drift 3.2s ease-in-out infinite; }
 
   .finding.is-in .finding__icon--eye-off .p0 { animation: fi-blink 4.5s ease-in-out infinite; }
   .finding.is-in .finding__icon--eye-off .p1 { stroke-dasharray: 1; animation: fi-slash 4.5s linear infinite; }
@@ -834,11 +833,6 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
 @keyframes fi-rays {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(0.82); opacity: 0.55; }
-}
-
-@keyframes fi-drift {
-  0%, 100% { transform: translateX(-0.8px); }
-  50% { transform: translateX(0.8px); }
 }
 
 /* The slash for the act-it-out icons: hidden, drawn after the act, held, cleared. */

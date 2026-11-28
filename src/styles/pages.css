@@ -163,6 +163,55 @@
   background: transparent;
 }
 
+/* Edge to edge (Real Plan, frame K): no padding, the media covers the tile. */
+.play-tile--edge {
+  padding: 0;
+  border: 0;
+}
+
+.play-tile--edge .play-tile__preview {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.play-tile--edge .play-tile__preview .study-media.study-media--card :is(video, .study-media__still) {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+
+/* The Sarge bento (frame G): its own background and its natural height. */
+.play-tile--sarge {
+  padding: 24px;
+  border-color: #05040f;
+  background: #05040f;
+}
+
+.play-row--full:has(> .play-tile--sarge) {
+  aspect-ratio: auto;
+}
+
+@media (max-width: 767px) {
+  .play-row--full:has(> .play-tile--edge) {
+    aspect-ratio: 1200 / 676;
+  }
+
+  .play-tile.play-tile--edge {
+    padding: 0;
+  }
+
+  .play-tile.play-tile--sarge {
+    padding: 16px;
+  }
+
+  .play-row.play-row--full:has(> .play-tile--sarge) {
+    aspect-ratio: auto;
+  }
+}
+
 /* A piece that fills the whole slot (the badges) rather than sitting centred at a shape. */
 .play-tile__preview.is-fill {
   width: 100%;

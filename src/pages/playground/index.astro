@@ -1,6 +1,7 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import StudyMedia from '../../components/StudyMedia.astro';
+import SargeBento from '../../components/SargeBento.astro';
 import { categories, layoutRows, pieces, playgroundHead, rowPattern } from '../../data/playground';
 import badgeGold from '../../assets/playground/badges/badge-gold.svg?raw';
 import badgeSilver from '../../assets/playground/badges/badge-silver.svg?raw';
@@ -16,7 +17,7 @@ const badges = [...medals, ...medals];
 // Figma "Playground — layout explorations", Variation D (rows + filters). The first render uses the
 // desktop row order with every piece; the script below lays the tiles out again for phones and
 // whenever a filter is picked (same layoutRows() as here).
-const rows = layoutRows(pieces.length, rowPattern.desktop);
+const rows = layoutRows(pieces.length, rowPattern.desktop, pieces.map((piece) => !!piece.ownRow));
 let next = 0;
 const grouped = rows.map((row) => {
   const items = pieces.slice(next, next + row.size).map((piece, k) => ({ piece, index: next + k }));
@@ -57,14 +58,16 @@ const grouped = rows.map((row) => {
           <div class={`play-row play-row--${row.type}`}>
             {row.items.map(({ piece, index }) => (
               <div
-                class="play-tile"
+                class:list={['play-tile', piece.edge && 'play-tile--edge', piece.sarge && 'play-tile--sarge']}
+                data-own-row={piece.ownRow ? '' : undefined}
                 data-play-tile
                 data-index={index}
                 data-cats={piece.categories.join('|')}
-                role="img"
+                role={piece.sarge ? 'group' : 'img'}
                 aria-label={piece.title.replace(/^\[TBD: (.*)\]$/, '$1')}
               >
-                <span class="play-tile__stage" data-media-reveal>
+                {piece.sarge && <div class="play-tile__sarge"><SargeBento /></div>}
+                {!piece.sarge && <span class="play-tile__stage" data-media-reveal>
                   <span
                     class:list={['play-tile__preview', piece.placeholder && 'is-placeholder', piece.transparent && 'is-transparent', piece.badges && 'is-fill']}
                     data-play-preview
@@ -95,7 +98,7 @@ const grouped = rows.map((row) => {
                       />
                     )}
                   </span>
-                </span>
+                </span>}
               </div>
             ))}
           </div>
@@ -135,7 +138,7 @@ const grouped = rows.map((row) => {
     /* ----- Rows ----- */
     function layout() {
       const shown = tiles.filter((tile) => filter === 'all' || tile.dataset.cats!.split('|').includes(filter));
-      const rows = layoutRows(shown.length, phone.matches ? patterns.mobile : patterns.desktop);
+      const rows = layoutRows(shown.length, phone.matches ? patterns.mobile : patterns.desktop, shown.map((tile) => 'ownRow' in tile.dataset));
       const built: HTMLElement[] = [];
       let next = 0;
       for (const row of rows) {

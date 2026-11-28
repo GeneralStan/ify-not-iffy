@@ -128,7 +128,7 @@ Each icon acts out its finding, once it is in view, on a loop with a rest. Lines
 | --- | --- |
 | hand-tap | The hand taps; the lines around it pulse with the tap |
 | credit-card-off | Outline, stripe, detail, then the slash draw in turn |
-| sunset | The rays scale in and out; the half sun drifts left and right |
+| sunset | The rays scale in and out; the half sun stays still |
 | eye-off | Blinks once, then the slash |
 | zap-off | Flickers twice, then the slash |
 | phone-off | Rings, then the slash |
