@@ -106,6 +106,35 @@ const orderOf = (set: HedgeSet) => {
     footer.querySelectorAll('[data-hedge-row]').forEach((row) => observer.observe(row));
   }
 
+  /* Hero: as the row scrolls off the top it snaps out (the intro pop in reverse), and pops back in
+     as you scroll up past the same line. Measured on the row, below the nav's blur band: out when
+     less than half of it is left, back in from 60%, so it never flickers at the line. (Not on
+     [data-hedges]: that container has no height.) Skipped for reduced motion and during the intro. */
+  const heroBox = document.querySelector<HTMLElement>('[data-hedges="hero"]');
+  if (heroBox && !reducedQuery.matches && 'IntersectionObserver' in window) {
+    const band = Math.round(document.querySelector('.nav-edge')?.getBoundingClientRect().height ?? 0);
+    const watch = new IntersectionObserver(
+      (entries) => {
+        const root = document.documentElement;
+        if (root.classList.contains('intro-wait') || root.classList.contains('intro-play')) return;
+        // Only the row for this breakpoint is displayed; the other one has no size.
+        const entry = entries.filter((e) => e.boundingClientRect.height > 0).pop();
+        if (!entry) return;
+        const { bottom, height } = entry.boundingClientRect;
+        const left = (bottom - band) / height;
+        if (left < 0.5) {
+          heroBox.classList.add('is-out');
+        } else if (left >= 0.6 && heroBox.classList.contains('is-out')) {
+          // Back to the pop: a new animation name restarts it.
+          heroBox.classList.remove('is-out');
+          heroBox.classList.add('is-popped');
+        }
+      },
+      { rootMargin: `-${band}px 0px 0px 0px`, threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+    );
+    heroBox.querySelectorAll('[data-hedge-row]').forEach((row) => watch.observe(row));
+  }
+
   document.addEventListener('animationend', (event) => {
     const plant = event.target;
     if (!(plant instanceof HTMLElement) || !plant.classList.contains('hedge__plant')) return;

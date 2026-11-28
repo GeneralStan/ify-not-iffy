@@ -233,7 +233,7 @@
     .study-media__framebox > .browser-frame,
     .study-media > img:not(.study-media__still),
     .study-media > video,
-    .study-media > .study-media__stage,
+    .study-media > .study-media__stage:not(.study-media__stage--phones),
     .study-media > astro-island,
     .play-tile__preview
   ) {
@@ -245,11 +245,32 @@
     .study-media__framebox > .browser-frame,
     .study-media > img:not(.study-media__still),
     .study-media > video,
-    .study-media > .study-media__stage,
+    .study-media > .study-media__stage:not(.study-media__stage--phones),
     .study-media > astro-island,
     .play-tile__preview
   ) {
   transition:
     opacity var(--motion-duration-reveal) var(--motion-ease-fade),
     translate var(--motion-duration-reveal) var(--motion-ease-enter);
+}
+
+/* ===== Phone layers (StudyMedia `phones`; docs/case-study-structure.md, "Phone layers") =====
+   The box background stays put; each phone enters on its own when the box scrolls in: from below
+   (translate +18% of its own height) by default, from above where the box says so (the Overview and
+   3.1 boxes alternate: below, above, below). 900ms on the enter ease with the fade ease for
+   opacity, 90ms apart from left to right. The stage clips them, so they rise into their frame. */
+.reveal-ready [data-media-reveal]:not(.is-in) .study-media__phone {
+  opacity: 0;
+  translate: 0 18%;
+}
+
+.reveal-ready [data-media-reveal]:not(.is-in) .study-media__phone[data-from='above'] {
+  translate: 0 -18%;
+}
+
+.reveal-ready [data-media-reveal].is-in .study-media__phone {
+  transition:
+    opacity var(--motion-duration-reveal) var(--motion-ease-fade),
+    translate var(--motion-duration-reveal) var(--motion-ease-enter);
+  transition-delay: calc(var(--i, 0) * 90ms);
 }

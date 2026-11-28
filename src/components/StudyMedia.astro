@@ -43,9 +43,24 @@ interface Props {
   frames?: FrameShot[];
   /** The Figma box the frames are placed in, [width, height]. */
   box?: [number, number];
+  /** Phone mockups as separate layers over the box background (src), each entering on its own. */
+  phones?: Phone[];
 }
 
-const { kind, frame, src, webm, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box } = Astro.props;
+interface Phone {
+  src: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  from?: 'below' | 'above';
+  overlay?: Overlay;
+  dots?: { vb: [number, number]; cover: [number, number, number, number]; cx: [number, number, number]; cy: number; r: number };
+}
+
+const { kind, frame, src, webm, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones } = Astro.props;
+// Phone layers sit in the 1024 x 400 Figma box: positions as percentages of it.
+const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 
 /* Where the browser window sits in each box (Figma px). Hero: Figma 4192:24709, 774 wide, centred,
    95 down. Work card: Case Study Card 4094:775, 523 wide, 24 from each side, 94 down. Demo: the whole
@@ -85,8 +100,39 @@ const mediaPoster = poster ? withBase(poster) : undefined;
     )
   }
   {
-    kind === 'image' && mediaSrc && !overlay && !frames?.length && (
+    kind === 'image' && mediaSrc && !overlay && !frames?.length && !phones?.length && (
       <img src={mediaSrc} alt={alt} />
+    )
+  }
+  {
+    kind === 'image' && mediaSrc && !!phones?.length && (
+      <div class="study-media__stage study-media__stage--phones" role="img" aria-label={alt}>
+        <img src={mediaSrc} alt="" />
+        {phones.map((phone, i) => (
+          <div
+            class="study-media__phone"
+            data-from={phone.from ?? 'below'}
+            style={`left: ${pct(phone.x, 1024)}; top: ${pct(phone.y, 400)}; width: ${pct(phone.w, 1024)}; height: ${pct(phone.h, 400)}; --i: ${i};`}
+          >
+            <img src={withBase(phone.src)} alt="" loading="lazy" decoding="async" />
+            {phone.overlay && (
+              <picture
+                class="study-media__overlay"
+                style={`left: ${phone.overlay.x}%; top: ${phone.overlay.y}%; width: ${phone.overlay.w}%; aspect-ratio: ${phone.overlay.ratio};`}
+              >
+                <source srcset={withBase(phone.overlay.still)} media="(prefers-reduced-motion: reduce)" />
+                <img src={withBase(phone.overlay.src)} alt="" loading="lazy" decoding="async" />
+              </picture>
+            )}
+            {phone.dots && (
+              <svg class="study-media__dots" viewBox={`0 0 ${phone.dots.vb[0]} ${phone.dots.vb[1]}`} preserveAspectRatio="none" aria-hidden="true">
+                <rect x={phone.dots.cover[0]} y={phone.dots.cover[1]} width={phone.dots.cover[2]} height={phone.dots.cover[3]} />
+                {phone.dots.cx.map((cx) => <circle cx={cx} cy={phone.dots!.cy} r={phone.dots!.r} />)}
+              </svg>
+            )}
+          </div>
+        ))}
+      </div>
     )
   }
   {
@@ -291,6 +337,60 @@ const mediaPoster = poster ? withBase(poster) : undefined;
   .study-media__overlay img {
     width: 100%;
     height: 100%;
+  }
+
+  /* Phone layers (docs/case-study-structure.md, "Phone layers"): each phone is placed at its Figma
+     spot; the stage clips them, so a phone cut by the box edge stays cut. */
+  .study-media__phone {
+    position: absolute;
+  }
+
+  .study-media__phone > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Loading dots over a heading ("Finding drivers nearby ..."): the sheet colour covers the static
+     dots; three dots in the text colour load in one by one, hold, and clear. */
+  .study-media__dots {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .study-media__dots rect {
+    fill: #fefefe;
+  }
+
+  .study-media__dots circle {
+    fill: #0e0e0e;
+    animation: study-dot 1.5s infinite both; /* both: a dot waiting for its turn is hidden */
+  }
+
+  .study-media__dots circle:nth-of-type(2) {
+    animation-delay: 0.2s;
+  }
+
+  .study-media__dots circle:nth-of-type(3) {
+    animation-delay: 0.4s;
+  }
+
+  @keyframes study-dot {
+    0%,
+    10% { opacity: 0; }
+    22%,
+    72% { opacity: 1; }
+    86%,
+    100% { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .study-media__dots circle {
+      animation: none;
+    }
   }
 
   /* Light/dark compare (Figma 4257:35298): fills the 1024 x 400 box at every width. */

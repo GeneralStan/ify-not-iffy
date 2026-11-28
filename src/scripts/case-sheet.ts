@@ -714,6 +714,107 @@ async function open(url: string, push = true) {
   window.setTimeout(() => sheet === node && !closing && dropGhost(), 60);
 }
 
+/* ---------- Previous / Next: swap the case study in place, sliding in from its side ----------
+   Previous comes in from the left, Next from the right (desktop and phones). The two studies move
+   together like adjoining pages, so the sheet is never empty: the current one is lifted into a
+   layer of its own at the scroll position it was left at and leaves by the other side. The address
+   is replaced, not pushed, so Back and the × still close the case study. Reduced motion: instant. */
+const pagerLink = (target: EventTarget | null) =>
+  target instanceof Element ? target.closest<HTMLAnchorElement>('a.case-pager__move') : null;
+
+// Fetch ahead, hero image included, so the study slides in with its picture and not an empty box.
+const heroImages = new Map<string, Promise<unknown>>();
+function loadHero(doc: Document | null) {
+  const src = doc?.querySelector('.case-hero__media img')?.getAttribute('src');
+  if (!src) return Promise.resolve();
+  let ready = heroImages.get(src);
+  if (!ready) {
+    const image = new Image();
+    image.src = src;
+    ready = image.decode().catch(() => undefined);
+    heroImages.set(src, ready);
+  }
+  return ready;
+}
+const prefetchPager = (event: Event) => {
+  const link = pagerLink(event.target);
+  if (link) load(link.href).then(loadHero);
+};
+document.addEventListener('pointerover', prefetchPager);
+document.addEventListener('pointerdown', prefetchPager, { passive: true });
+
+const SWITCH_MS = 560;
+let switching = false;
+async function switchStudy(link: HTMLAnchorElement) {
+  const node = sheet;
+  const panel = node?.querySelector<HTMLElement>('.case-sheet__panel');
+  const scroll = panel?.querySelector<HTMLElement>('[data-sheet-scroll]');
+  if (!node || !panel || !scroll || switching || closing) return;
+  switching = true;
+  const url = link.href;
+  const forward = link.classList.contains('case-pager__move--next');
+  // Nothing moves until the target is here.
+  const doc = await load(url);
+  if (sheet !== node || closing) {
+    switching = false;
+    return;
+  }
+  if (!doc?.querySelector('[data-case-layout]')) {
+    switching = false;
+    location.href = url;
+    return;
+  }
+
+  // Wait for the picture, but not long: a slow connection slides in without it.
+  await Promise.race([loadHero(doc), new Promise((resolve) => window.setTimeout(resolve, 500))]);
+  if (sheet !== node || closing) {
+    switching = false;
+    return;
+  }
+
+  const from = scroll.scrollTop;
+  const leaving = el('div', 'case-sheet__leaving', { 'aria-hidden': 'true', inert: '' });
+  leaving.style.top = `${scroll.offsetTop}px`;
+  leaving.append(...scroll.childNodes);
+  panel.insertBefore(leaving, scroll);
+  leaving.scrollTop = from;
+
+  fillFrom(doc, node, scroll);
+  // The hero arrives with the page; only what is further down reveals on scroll.
+  scroll.querySelectorAll('.case-hero__media [data-media-reveal]').forEach((media) => media.classList.add('is-in'));
+  scroll.scrollTop = 0;
+  history.replaceState(history.state, '', url);
+  node.dataset.caseUrl = url;
+  scroll.focus({ preventScroll: true });
+
+  if (!reduced.matches) {
+    const side = forward ? 100 : -100;
+    const timing: KeyframeAnimationOptions = { duration: SWITCH_MS, easing: PANEL_EASE, fill: 'both' };
+    panel.classList.add('is-switching');
+    const moves = [
+      leaving.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-side}%)` }], timing),
+      scroll.animate([{ transform: `translateX(${side}%)` }, { transform: 'translateX(0)' }], timing),
+    ];
+    // Never wait on the animation alone (a background tab may not run it).
+    await Promise.race([
+      Promise.all(moves.map((move) => move.finished.catch(() => undefined))),
+      new Promise((resolve) => window.setTimeout(resolve, SWITCH_MS + 120)),
+    ]);
+    moves.forEach((move) => move.cancel());
+    panel.classList.remove('is-switching');
+  }
+  leaving.remove();
+  switching = false;
+}
+
+document.addEventListener('click', (event) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = pagerLink(event.target);
+  if (!link || !sheet) return;
+  event.preventDefault();
+  switchStudy(link);
+});
+
 /* ---------- Start ---------- */
 
 /* Opened by its own address: the page already holds the overlay. */

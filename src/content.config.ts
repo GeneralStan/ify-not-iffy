@@ -30,6 +30,36 @@ const visual = z.object({
     .optional(),
   /** The Figma box the frames sit in, [width, height] (default 1024 x 400). */
   box: z.tuple([z.number(), z.number()]).optional(),
+  /** Phone mockups as their own layers over the box background (`src`), so each can move in on
+      its own (docs/case-study-structure.md, "Phone layers"). x, y, w, h in px of the 1024 x 400
+      Figma box; `from` is the side it enters from. */
+  phones: z
+    .array(
+      z.object({
+        src: z.string(),
+        x: z.number(),
+        y: z.number(),
+        w: z.number(),
+        h: z.number(),
+        from: z.enum(['below', 'above']).default('below'),
+        /** An animation over part of the phone, in % of the phone (the broadcast pulse). */
+        overlay: z
+          .object({ src: z.string(), still: z.string(), x: z.number(), y: z.number(), w: z.number(), ratio: z.number() })
+          .optional(),
+        /** Animated "..." over a heading: the static dots are covered and three dots load in turn.
+            All in px of the phone image (`vb`, its 2x export). */
+        dots: z
+          .object({
+            vb: z.tuple([z.number(), z.number()]),
+            cover: z.tuple([z.number(), z.number(), z.number(), z.number()]),
+            cx: z.tuple([z.number(), z.number(), z.number()]),
+            cy: z.number(),
+            r: z.number(),
+          })
+          .optional(),
+      }),
+    )
+    .optional(),
   alt: z.string().default(''),
   label: z.string().optional(),
   caption: z.string().optional(),

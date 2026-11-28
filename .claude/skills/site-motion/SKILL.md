@@ -70,7 +70,15 @@ Ported from the Nnamdi site's `<Reveal>` to vanilla: `src/scripts/reveal.ts` + `
 
 ## Reading progress (case studies)
 
-`.case-progress` in the drawer and on a case study's own page: a 2px Stone/950 bar along the sheet's top edge, inside the top blur band (desktop: over the content column only). `bindEdges()` in `src/scripts/case-sheet.ts` sets `--read` (0 to 1) from the sheet's own scroller, and the bar is `transform: scaleX(var(--read))` with no transition, so it tracks the scroll 1:1 and needs no reduced-motion change. It fades in with the top blur. Built in plain CSS rather than the framer-motion component the owner pasted (Nov 28, 2026): the site has no Tailwind or framer-motion, and the case study scrolls inside the sheet, not the window.
+`.case-progress` in the drawer and on a case study's own page: a 3.68px Lime/500 bar with round ends along the sheet's top edge, inside the top blur band (desktop: over the content column only). `bindEdges()` in `src/scripts/case-sheet.ts` sets `--read` (0 to 1) from the sheet's own scroller, and the bar is revealed with a rounded `clip-path` (scaling would flatten its ends) with no transition, so it tracks the scroll 1:1 and needs no reduced-motion change. It fades in with the top blur. Built in plain CSS rather than the framer-motion component the owner pasted (Nov 28, 2026): the site has no Tailwind or framer-motion, and the case study scrolls inside the sheet, not the window.
+
+## Case study motion
+
+Phone layers, loading dots, finding icons and the Previous / Next slide: the conventions are in `docs/case-study-structure.md` ("Motion conventions"). Read it before adding a frame.
+
+## Hero hedges on scroll
+
+`HedgeRow.astro`: when less than half the row is left below the nav's blur band, the hero hedges snap out (`hedge-unpop`, 440ms: a lift to 108%, then 0). Scrolling back up past 60% they pop in again with `hedge-pop`. Hero only; the footer pops once. Measure on the row: the `[data-hedges]` container has no height.
 
 ## Logo home
 

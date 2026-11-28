@@ -99,6 +99,46 @@ Figma "Inner Page" (4192:24706, Nov 26, 2026). They apply to every case study, i
 - **Results quote cards:** two columns 32 apart, each Stone/50 with the outline, radius 8, 32 padding, 208 tall, the quote in H3 Stone/900 (373 wide) centred vertically. Phones: one column, 24 padding.
 - **Key takeaways:** each an H3 title over its 720 body, 16 apart, centred; takeaways 56 apart.
 
+## Motion conventions
+
+How new frames move, so each one can be built without asking. Values and engine: `.claude/skills/site-motion/SKILL.md`. Everything here is off with reduced motion, and every entrance plays once, when its box scrolls in.
+
+### Phone layers
+
+- A box of phone mockups is never one flat image. Export the box background with the phones hidden, and each phone as its own transparent PNG at 2x. List them under `phones` (x, y, w, h in px of the 1024 x 400 box; take them from the exported image, which Figma clips to the box and grows to whole pixels).
+- The background stays put. Each phone comes in **from below** (18% of its height, 900ms, enter ease, fade ease for opacity), 90ms apart from left to right.
+- **Exception, only where the owner says so:** `from: above` on the middle phone, so the box reads below, above, below. Today: the M-Pesa Overview and 3.1.
+- Compare every box with its flat Figma export before shipping it.
+- Anything that moves inside a phone is part of that phone's layer, so it travels with it: `overlay` (the broadcast pulse) and `dots`.
+
+### Loading text
+
+A heading ending in "..." on a searching or loading screen gets `dots`: the three dots load in one by one, hold, then clear (1.5s loop, 200ms apart).
+
+### Other snippets and text
+
+- Browser windows, recordings and whole exports (maps, flows) rise 24px into their box ("Rise and settle"), all together.
+- Text reveals line by line with the site's scroll reveals.
+
+### Finding icons (Defining the problem)
+
+Each icon acts out its finding, once it is in view, on a loop with a rest. Lines draw with a mask-style reveal, and a slash is always drawn last. A line that has not started drawing is hidden (a round cap paints a dot otherwise).
+
+| Icon | Motion |
+| --- | --- |
+| hand-tap | The hand taps; the lines around it pulse with the tap |
+| credit-card-off | Outline, stripe, detail, then the slash draw in turn |
+| sunset | The rays scale in and out; the half sun drifts left and right |
+| eye-off | Blinks once, then the slash |
+| zap-off | Flickers twice, then the slash |
+| phone-off | Rings, then the slash |
+
+A new icon with no direction from the owner: ask with a short questionnaire first.
+
+### Previous and Next
+
+Previous slides in from the left, Next from the right, on every screen size. Both studies move together, so the sheet is never empty (560ms, the drawer's curve).
+
 ## On the site
 
 - Layout: a drawer over Home on desktop, a bottom sheet on phones.
