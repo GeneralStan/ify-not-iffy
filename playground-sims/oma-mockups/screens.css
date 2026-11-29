@@ -1,0 +1,4 @@
+*{margin:0}body{width:402px;height:874px;overflow:hidden;background:#fafafa}svg{position:absolute;inset:0;display:block;overflow:hidden}
+#edge{display:none;position:absolute;left:0;right:0;bottom:0;height:110px}
+#edge i{position:absolute;inset:0;backdrop-filter:blur(var(--b));mask:linear-gradient(transparent var(--a),#000 var(--z))}
+#edge::after{content:'';position:absolute;inset:0;background:linear-gradient(rgb(250 250 250/0),rgb(250 250 250/.35) 60%,rgb(250 250 250/.55))}

@@ -1,0 +1,102 @@
+---
+/** A rendered piece as two clips: `enter` plays once when it is on screen, then `loop`, whose first frame is where
+    `enter` ends (playground-sims/motion/render.mjs). Paused off screen. Reduced motion, or playback refused: the poster.
+    `phone`: smaller files for phones (name-enter-phone.mp4). No `enter` clip: loop only. */
+import { withBase } from '../lib/url';
+interface Props { name: string; phone?: boolean; enter?: boolean }
+const { name, phone = false, enter = true } = Astro.props;
+const file = (clip: string) => withBase(`/playground/${name}-${clip}`);
+---
+
+<span class="enter-loop" data-enter-loop data-phone={phone ? '' : undefined}>
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset={file('start.webp')} />
+    <img src={file('poster.webp')} alt="" loading="lazy" decoding="async" />
+  </picture>
+  <video data-clip="loop" data-src={file('loop')} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
+  {enter && <video data-clip="enter" data-src={file('open')} muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>}
+</span>
+
+<script>
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function bind(root: HTMLElement) {
+    if (root.dataset.bound !== undefined) return;
+    root.dataset.bound = '';
+    if (reduced.matches) return;
+    const small = 'phone' in root.dataset && window.matchMedia('(max-width: 767px)').matches ? '-phone' : '';
+    const loop = root.querySelector<HTMLVideoElement>('[data-clip="loop"]')!;
+    const enter = root.querySelector<HTMLVideoElement>('[data-clip="enter"]');
+    const load = (video: HTMLVideoElement) => {
+      if (video.childElementCount) return;
+      for (const type of ['mp4', 'webm']) {
+        const source = document.createElement('source');
+        source.src = `${video.dataset.src}${small}.${type}`;
+        source.type = `video/${type}`;
+        video.append(source);
+      }
+      video.preload = 'auto';
+      video.load();
+    };
+    let current = enter ?? loop;
+    let seen = false;
+    // A clip shows once it has painted a frame, so nothing flashes.
+    const painted = (video: HTMLVideoElement, done: () => void) => {
+      let once = false;
+      const go = () => !once && ((once = true), done());
+      if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(go);
+      window.setTimeout(go, 500);
+    };
+    const play = () => {
+      const video = current;
+      video
+        .play()
+        .then(() => painted(video, () => {
+          if (video.paused) return;
+          video.classList.add('is-on');
+          if (video === loop && enter) {
+            enter.classList.remove('is-on');
+            enter.querySelectorAll('source').forEach((source) => source.remove());
+            enter.load();
+          }
+        }))
+        .catch((error) => error?.name !== 'AbortError' && root.querySelector('picture > source')?.remove());
+    };
+    const sync = () => (seen && !document.hidden ? play() : current.pause());
+    enter?.addEventListener('ended', () => {
+      current = loop;
+      sync();
+    });
+    new IntersectionObserver(([e]) => e.isIntersecting && (enter && load(enter), load(loop)), { rootMargin: '60% 0px' }).observe(root);
+    new IntersectionObserver(([e]) => {
+      seen = e.intersectionRatio >= 0.2;
+      if (current.childElementCount) sync();
+      else if (seen) (load(current), sync());
+    }, { threshold: [0, 0.2] }).observe(root);
+    document.addEventListener('visibilitychange', () => current.childElementCount && sync());
+  }
+  const all = () => document.querySelectorAll<HTMLElement>('[data-enter-loop]').forEach(bind);
+  all();
+  document.addEventListener('astro:page-load', all);
+</script>
+
+<style is:global>
+  .enter-loop {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .enter-loop :is(img, video) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .enter-loop video {
+    opacity: 0;
+  }
+  .enter-loop video.is-on {
+    opacity: 1;
+  }
+</style>

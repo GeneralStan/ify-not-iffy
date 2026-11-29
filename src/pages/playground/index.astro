@@ -3,6 +3,12 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import StudyMedia from '../../components/StudyMedia.astro';
 import { withBase } from '../../lib/url';
 import Device from '../../components/Device.astro';
+import EnterLoop from '../../components/EnterLoop.astro';
+import GodzillaPoster from '../../components/GodzillaPoster.astro';
+import NeufStopFrame from '../../components/NeufStopFrame.astro';
+import OmaMockups from '../../components/OmaMockups.astro';
+import VoiceRecorder from '../../components/VoiceRecorder.astro';
+import '@fontsource-variable/inter';
 import SargeBento from '../../components/SargeBento.astro';
 import { categories, layoutRows, pieces, playgroundHead, rowPattern } from '../../data/playground';
 import badgeGold from '../../assets/playground/badges/badge-gold.svg?raw';
@@ -60,21 +66,28 @@ const grouped = rows.map((row) => {
           <div class={`play-row play-row--${row.type}`}>
             {row.items.map(({ piece, index }) => (
               <div
-                class:list={['play-tile', piece.edge && 'play-tile--edge', piece.sarge && 'play-tile--sarge']}
+                class:list={['play-tile', piece.edge && 'play-tile--edge', piece.sarge && 'play-tile--sarge', piece.live && `play-tile--${piece.live}`]}
                 data-own-row={piece.ownRow ? '' : undefined}
+                data-own-row-phone={piece.ownRowPhone ? '' : undefined}
                 data-play-tile
                 data-index={index}
                 data-cats={piece.categories.join('|')}
-                role={piece.sarge ? 'group' : 'img'}
-                aria-label={piece.title.replace(/^\[TBD: (.*)\]$/, '$1')}
+                role={piece.sarge || piece.live === 'voice' ? 'group' : 'img'}
+                data-tilt={piece.tilt ? '' : undefined}
+                aria-label={piece.about ?? piece.title}
               >
                 {piece.sarge && <div class="play-tile__sarge"><SargeBento /></div>}
                 {!piece.sarge && <span class="play-tile__stage" data-media-reveal>
                   <span
-                    class:list={['play-tile__preview', piece.placeholder && 'is-placeholder', piece.transparent && 'is-transparent', piece.badges && 'is-fill']}
+                    class:list={['play-tile__preview', piece.placeholder && 'is-placeholder', piece.transparent && 'is-transparent', (piece.badges || piece.live === 'voice') && 'is-fill']}
                     data-play-preview
                     style={`--aspect: ${piece.aspect};`}
                   >
+                    {piece.live === 'voice' && <VoiceRecorder />}
+                    {piece.live === 'godzilla' && <GodzillaPoster />}
+                    {piece.live === 'neuf' && <NeufStopFrame />}
+                    {piece.live === 'oma' && <OmaMockups />}
+                    {piece.clips && <EnterLoop {...piece.clips} />}
                     {piece.badges && (
                       <span class="play-badges" aria-hidden="true">
                         <span class="play-badges__track">
@@ -153,7 +166,7 @@ const grouped = rows.map((row) => {
     /* ----- Rows ----- */
     function layout() {
       const shown = tiles.filter((tile) => filter === 'all' || tile.dataset.cats!.split('|').includes(filter));
-      const rows = layoutRows(shown.length, phone.matches ? patterns.mobile : patterns.desktop, shown.map((tile) => 'ownRow' in tile.dataset));
+      const rows = layoutRows(shown.length, phone.matches ? patterns.mobile : patterns.desktop, shown.map((tile) => 'ownRow' in tile.dataset || (phone.matches && 'ownRowPhone' in tile.dataset)));
       const built: HTMLElement[] = [];
       let next = 0;
       for (const row of rows) {
@@ -164,6 +177,7 @@ const grouped = rows.map((row) => {
         built.push(el);
       }
       grid!.replaceChildren(...built);
+      window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
       // Tiles left out keep their videos paused (StudyMedia only plays what is on screen).
       tiles.filter((tile) => !shown.includes(tile)).forEach((tile) => tile.querySelector('video')?.pause());
     }
@@ -192,6 +206,57 @@ const grouped = rows.map((row) => {
           { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
         );
       }, 120);
+    }
+
+    /* ----- Scroll tilt ----- The first phone starts below, enlarged and leaning back (its bottom edge nearer), and
+       rises into place by the time its frame's middle has reached the middle of the screen; scrolling back undoes
+       it. Scroll sets where it is heading (eased in and out); it gets there on a soft, critically damped spring, so
+       a flick of the wheel can't throw it in. */
+    const leaning = tiles.find((tile) => 'tilt' in tile.dataset);
+    const phoneEl = leaning?.querySelector<HTMLElement>('.play-device');
+    if (leaning && phoneEl) {
+      const PULL = 3.2; // per second: about 1.5s to settle
+      let now = -1;
+      let speed = 0;
+      let frame = 0;
+      let last = 0;
+      const target = () => {
+        const box = leaning.getBoundingClientRect();
+        if (!box.height) return now;
+        const end = box.top + window.scrollY + box.height / 2 - window.innerHeight / 2 + 40;
+        const start = Math.max(0, box.top + window.scrollY - window.innerHeight);
+        const p = end <= start ? 1 : Math.min(1, Math.max(0, (window.scrollY - start) / (end - start)));
+        return (1 - Math.cos(Math.PI * p)) / 2;
+      };
+      const draw = () => {
+        const left = 1 - now;
+        // At the start its top edge sits about half way down the frame (the enlarged phone is taller than its box).
+        const drop = left * (leaning.offsetHeight * 0.45 - (leaning.clientHeight - phoneEl.offsetHeight * 0.925 * 1.25) / 2);
+        phoneEl.style.transform = left === 0 ? '' : `translateY(${drop}px) perspective(1200px) rotateX(${18 * left}deg) scale(${1 + 0.25 * left})`;
+      };
+      const step = (time: number) => {
+        const dt = Math.min(0.032, (time - last) / 1000 || 0.016);
+        last = time;
+        const to = target();
+        speed += (PULL * PULL * (to - now) - 2 * PULL * speed) * dt;
+        now += speed * dt;
+        const done = Math.abs(to - now) < 0.0006 && Math.abs(speed) < 0.002;
+        if (done) (now = to), (speed = 0);
+        draw();
+        frame = done ? 0 : requestAnimationFrame(step);
+      };
+      const wake = () => {
+        if (reduced.matches) {
+          phoneEl.style.removeProperty('transform');
+          return;
+        }
+        if (now < 0) (now = target()), draw(); // first look: in place, no catching up
+        if (!frame) (last = performance.now()), (frame = requestAnimationFrame(step));
+      };
+      window.addEventListener('scroll', wake, { passive: true });
+      window.addEventListener('resize', wake);
+      reduced.addEventListener('change', wake);
+      wake();
     }
 
     filters.forEach((button) => button.addEventListener('click', () => pick(button.dataset.filter ?? 'all')));

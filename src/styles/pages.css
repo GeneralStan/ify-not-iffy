@@ -214,9 +214,73 @@
   display: contents;
 }
 
+/* The phone that leans in: the tile clips it, so it may start larger than the preview. */
+[data-tilt] .play-tile__stage,
+[data-tilt] .play-tile__preview {
+  overflow: visible;
+}
+
+[data-tilt] .play-device {
+  will-change: transform;
+}
+
+.play-tile--oma .play-tile__preview {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  overflow: visible;
+}
+
+/* Its own near-white runs to the edge; the tile's hairline keeps it off the page. */
+.play-tile.play-tile--neuf {
+  border: 1px solid #f0ede5;
+}
+
+.play-tile--voice .play-tile__preview {
+  display: grid;
+  place-items: center;
+}
+
 @media (max-width: 767px) {
   .play-row--full:has(> .play-tile--edge) {
     aspect-ratio: 1200 / 676;
+  }
+
+  .play-row.play-row--full:has(> .play-tile--oma) {
+    aspect-ratio: 358 / 300;
+  }
+
+  .play-tile.play-tile--oma {
+    padding: 16px;
+  }
+
+  .play-row.play-row--full:has(> .play-tile--godzilla) {
+    aspect-ratio: 8 / 5;
+  }
+
+  .play-row.play-row--full:has(> .play-tile--voice) {
+    aspect-ratio: auto;
+    height: 440px;
+  }
+
+  .play-tile.play-tile--voice {
+    padding: 20px 0;
+  }
+
+  .play-tile--voice {
+    --k: 0.96;
+  }
+
+  @media (max-width: 420px) {
+    .play-tile--voice {
+      --k: 0.9;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .play-tile--voice {
+      --k: 0.8;
+    }
   }
 
   .play-tile.play-tile--edge {

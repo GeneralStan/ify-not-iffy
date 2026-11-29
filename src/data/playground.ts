@@ -28,8 +28,8 @@ export type RowType = 'full' | 'two' | 'three' | 'bento';
 
 /** Row order, repeated as needed. Change these to try other rhythms. */
 export const rowPattern: { desktop: RowType[]; mobile: RowType[] } = {
-  desktop: ['full', 'two', 'full', 'bento', 'three'],
-  mobile: ['full', 'two', 'full', 'bento', 'three'],
+  desktop: ['full', 'two', 'full', 'bento'],
+  mobile: ['full', 'two', 'full', 'full'],
 };
 
 export interface Piece {
@@ -52,8 +52,18 @@ export interface Piece {
   badges?: boolean;
   /** Takes a full row of its own wherever it falls, at every filter and screen size. */
   ownRow?: boolean;
+  /** The same, on phones only. */
+  ownRowPhone?: boolean;
   /** The media runs to the tile's edges, with no margin. Phones: the tile takes the media's shape. */
   edge?: boolean;
+  /** Two rendered clips, an opening then a loop (src/components/EnterLoop.astro): the files' name. */
+  clips?: { name: string; phone?: boolean };
+  /** A component of its own that fills the tile. */
+  live?: 'voice' | 'godzilla' | 'neuf' | 'oma';
+  /** What a live piece is, for people who can't see it. */
+  about?: string;
+  /** Settles from a slight tilt as it is scrolled into view. */
+  tilt?: boolean;
   /** The Sarge feature bento (src/components/SargeBento.astro), at its natural height. */
   sarge?: boolean;
 }
@@ -70,6 +80,7 @@ export const pieces: Piece[] = [
     aspect: 960 / 1232,
     transparent: true,
     device: { finish: 'lavender', fit: 0.925 },
+    tilt: true,
     video: {
       src: '/playground/face-scan.mp4',
       webm: '/playground/face-scan.webm',
@@ -100,25 +111,22 @@ export const pieces: Piece[] = [
     },
   },
   {
-    // "Real plan(Final).mp4" (1200 x 676, 60fps), re-encoded. Frame K.
+    // Figma 4432:14571 re-rendered from its own layers and Motion keyframes at 2480 wide, plus a ribbon sway on
+    // the lines (playground-sims/real-plan).
     title: 'A real plan for clear skin',
     categories: ['Motion'],
-    aspect: 1200 / 676,
+    aspect: 1200 / 675,
     ownRow: true,
     edge: true,
-    video: {
-      src: '/playground/real-plan.mp4',
-      webm: '/playground/real-plan.webm',
-      poster: '/playground/real-plan-poster.webp',
-    },
+    clips: { name: 'real-plan', phone: true },
   },
-  { title: 'Sarge feature bento', categories: ['Motion', 'Product'], aspect: 1240 / 929, ownRow: true, sarge: true },
   {
     // Drop-off PIN (Figma 4405:50433), rendered frame by frame by playground-sims/dropoff-pin.
     title: 'Drop-off PIN',
     categories: ['Motion', 'Product'],
     aspect: 1 / 2,
     transparent: true,
+    ownRow: true,
     device: { finish: 'mist', fit: 0.98 },
     video: {
       src: '/playground/dropoff-pin.mp4',
@@ -126,10 +134,25 @@ export const pieces: Piece[] = [
       poster: '/playground/dropoff-pin-poster.webp',
     },
   },
-  { title: 'Product piece', categories: ['Product'], aspect: PHONE, placeholder: true },
-  { title: '3D piece', categories: ['3D'], aspect: SCREEN, placeholder: true },
-  { title: 'Illustration', categories: ['Illustration'], aspect: SCREEN, placeholder: true },
-  { title: 'Motion piece', categories: ['Motion'], aspect: SCREEN, placeholder: true },
+  { title: 'Voice recorder', categories: ['Product', 'Motion'], aspect: 375 / 400, live: 'voice', ownRowPhone: true },
+  {
+    title: 'Godzilla attacks the Motherland',
+    about: 'Poster: Godzilla wades towards a cable-stayed bridge in a lightning storm, under “Godzilla attacks the Motherland! The future”.',
+    categories: ['Illustration', '3D'],
+    aspect: 8 / 5,
+    edge: true,
+    live: 'godzilla', ownRowPhone: true,
+  },
+  { title: 'Neuf', about: 'The Neuf mark, nine versions of a nine-pointed star, as a stop-frame animation.', categories: ['Illustration', 'Motion'], aspect: 604 / 344, edge: true, live: 'neuf', ownRowPhone: true },
+  {
+    title: 'Oma app',
+    about: 'Three Oma screens in phones: the splash, a before and after, and a budget question.',
+    categories: ['Motion', 'Product'],
+    aspect: 1160 / 560,
+    ownRow: true,
+    live: 'oma',
+  },
+  { title: 'Sarge feature bento', categories: ['Motion', 'Product'], aspect: 1240 / 929, ownRow: true, sarge: true },
 ];
 
 const SIZE: Record<RowType, number> = { full: 1, two: 2, three: 3, bento: 3 };

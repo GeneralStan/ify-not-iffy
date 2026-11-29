@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8">
+<!-- "A real plan for clear skin" (Figma 4432:14571), from the file's own layers and Motion keyframes, plus the
+     ribbon sway: once drawn, each line's anchors drift (handles with them, so every joint stays smooth), each
+     a little after the one before. Ends never move, so no cap shows. pose(t) is a pure function of time. -->
+<style>@font-face{font-family:Momo;src:url(../motion/MomoTrustSans.ttf);font-weight:100 900}*{margin:0}body{width:1200px;height:675px;overflow:hidden;background:#4a1d8c}svg{display:block}</style>
+<svg id="s" xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675"></svg>
+<script src="../motion/figma-motion.js"></script><script src="../motion/ribbon.js"></script><script src="figma.js"></script>
+<script>
+const unshare = (n) => { if (typeof n.p === 'string') n.p = WORDS[n.p.slice(1)]; (n.c ?? []).forEach(unshare); }; unshare(TREE);
+const text = (n, g) => { const t = el('text', { x: 0, y: 0, 'font-family': 'Momo', 'font-size': n.fs, 'letter-spacing': n.fs * n.ls.value / 100, fill: 'rgb(10,10,10)' }, g); t.textContent = n.txt; t.setAttribute('y', BASE(n)); };
+// Figma centres the font's own ascent + descent in the line.
+let ASC = 1.025, DESC = 0.275; const BASE = (n) => n.fs * 1.2 / 2 + n.fs * (ASC - DESC) / 2;
+const { pose: at0, tracks } = draw(TREE, MOTION, document.getElementById('s'), { text });
+const SWAY = [ // per line: px, direction (deg, on the page), turns per 6s, phase
+  { a: 13, dir: 115, n: 1, ph: 0.1 }, { a: 12, dir: 20, n: 1, ph: 0.45 }, { a: 12, dir: 165, n: 1, ph: 0.75 }, { a: 12, dir: 60, n: 1, ph: 0.3 }];
+const bend = tracks.map((T, i) => ribbon(T, SWAY[i]));
+const base = (t) => at0(t < 7.59 ? t : 1.59 + ((t - 1.59) % 6)); // the icons' own 6s cycle
+window.CLIPS = { open: [0, 7.6], loop: [7.6, 6] };
+window.pose = (t) => { base(t); bend.forEach((f) => f(t, ribbonGrow(t))); base(t); }; // trims follow the bent length
+pose(0);
+</script>

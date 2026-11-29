@@ -1,0 +1,33 @@
+---
+/** Playground: three Oma screens (Figma 4430:13895), each in our own phone, side by side. Rendered by
+    playground-sims/oma-mockups from the file's outlines and Figma Motion keyframes. */
+import Device from './Device.astro';
+import EnterLoop from './EnterLoop.astro';
+---
+
+<div class="oma">
+  {[1, 2, 3].map((n) => (
+    <Device finish="black"><EnterLoop name={`oma-${n}`} enter={n < 3} /></Device>
+  ))}
+</div>
+
+<style is:global>
+  .oma {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(10px, 8cqw, 92px);
+    container-type: size;
+  }
+  .oma > .device {
+    flex: none;
+    height: min(100cqh, (100cqw - 2 * clamp(10px, 3cqw, 92px)) / 3 * 920 / 450);
+  }
+  @media (max-width: 767px) {
+    .oma {
+      gap: clamp(8px, 3cqw, 24px);
+    }
+  }
+</style>

@@ -62,7 +62,7 @@ export const experience: Array<{
     place: 'Lagos | 2023 – 2024',
     points: [
       'Designed an operator-facing dashboard unifying truckers, brand owners and last-mile operators for driver onboarding, delivery tracking and operations management.',
-      'Took the product from concept to shipped v1 on over $110,000 raised, and ran a private beta with two operators that facilitated over 3,000 deliveries; the acquirer later hired the entire Lagos team.',
+      'Took the product from concept to shipped v1 on over $110,000 raised, and ran a private beta with two operators that facilitated over 1,000 deliveries; the acquirer later hired the entire Lagos team.',
     ],
   },
   {

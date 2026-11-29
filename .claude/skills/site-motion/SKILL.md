@@ -109,3 +109,9 @@ Both logos (`a[data-home]`) go to Work with the hero in view: on Work they smoot
 | Animating SVG (hedges, logo) | `svg-animation` |
 
 The third-party skills end with a "Deliver & verify (standalone HTML)" section. Ignore it here: work in the Astro app and verify in `npm run dev`.
+
+## Rendered playground pieces
+- Render with `playground-sims/motion/render.mjs`: an `open` clip that plays once, then a `loop` clip whose first frame is the opening's last. `EnterLoop.astro` plays them. Figma Motion keyframes play through `motion/figma-motion.js`; line sway is `motion/ribbon.js`.
+- Phones are drawn by `src/lib/device.ts` (`Device.astro`) around a video of the screen alone. Never bake in or ship a manufacturer's bezel.
+- Keep clips about as wide as they show at 2x. Measure smoothness in Safari by the frames each video presents (`requestVideoFrameCallback`, `presentedFrames`), on a quiet machine. rAF counts and screen-recording gaps prove nothing.
+- A spring that must stay inside a margin: hold its size to what fits at that angle, with smooth functions only. `abs()`, `min()` or clamping in the middle of a move shows as a jerk.

@@ -1,0 +1,79 @@
+---
+/** Playground: "Godzilla attacks the Motherland" (Figma 4417:13215). Nine aligned layers on one 8:5 canvas that
+    sways 15 degrees each way every 4s, from rest; helicopters, Godzilla and the lettering stand off the sky. Amber 300 fills the tile and stays put.
+    Depths are in container units, so they hold at any size. playground-sims/godzilla: clean.py, then split.py. */
+import { withBase } from '../lib/url';
+// Back to front. Depth only: nothing moves on its own.
+const layers = [['sky', 0], ['lightning', 1.6], ['heli-far', 3], ['heli-mid', 4], ['heli-near', 6], ['godzilla', 8.5], ['upper', 15], ['lower', 17], ['future', 13]] as const;
+---
+
+<div class="poster" data-poster>
+  <div class="poster__canvas">
+    {layers.map(([name, z]) => (
+      <img class="poster__layer" style={`--z: ${z};`} src={withBase(`/playground/godzilla/${name}.webp`)} alt="" width="1280" height="800" loading="lazy" decoding="async" draggable="false" />
+    ))}
+  </div>
+</div>
+
+<script>
+  const view = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('is-seen', e.isIntersecting)));
+  const bind = () => document.querySelectorAll('[data-poster]').forEach((el) => view.observe(el));
+  bind();
+  document.addEventListener('astro:page-load', bind);
+</script>
+
+<style is:global>
+  .poster {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--color-amber-300);
+    container-type: size;
+    perspective: 160cqh;
+  }
+  .poster__canvas {
+    position: relative;
+    width: min(100cqw, 160cqh);
+    aspect-ratio: 8 / 5;
+    transform-style: preserve-3d;
+    animation:
+      poster-start 2s cubic-bezier(0.45, 0, 0.45, 1) both paused,
+      poster-turn 2s cubic-bezier(0.37, 0, 0.63, 1) 2s infinite alternate paused;
+  }
+  .poster.is-seen .poster__canvas {
+    animation-play-state: running;
+  }
+  /* Raised layers are drawn smaller by what the perspective enlarges, so facing front they line up exactly. */
+  .poster__layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: translateZ(calc(var(--z) * 1cqh)) scale(calc((160 - var(--z)) / 160));
+    pointer-events: none;
+    user-select: none;
+  }
+  @keyframes poster-start {
+    from {
+      transform: rotateY(0deg);
+    }
+    to {
+      transform: rotateY(15deg);
+    }
+  }
+  @keyframes poster-turn {
+    from {
+      transform: rotateY(15deg);
+    }
+    to {
+      transform: rotateY(-15deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .poster__canvas {
+      animation: none;
+    }
+  }
+</style>

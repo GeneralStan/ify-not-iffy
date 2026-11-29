@@ -1,0 +1,64 @@
+---
+/** Playground: the Neuf mark as a stop-frame (Figma 4411:50871): nine frames, three a second, hard cuts, looping.
+    Starts once every frame is decoded; paused off screen. Reduced motion shows Neuf 1. */
+import { withBase } from '../lib/url';
+const frames = Array.from({ length: 9 }, (_, i) => withBase(`/playground/neuf/neuf-${i + 1}.webp`));
+---
+
+<div class="neuf" data-neuf>
+  {frames.map((src, i) => <img class:list={[i === 0 && 'is-on']} src={src} alt="" width="1208" height="688" loading="lazy" decoding="async" draggable="false" />)}
+</div>
+
+<script>
+  const FPS = 3;
+  function bind(root: HTMLElement) {
+    if (root.dataset.bound !== undefined) return;
+    root.dataset.bound = '';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const frames = [...root.querySelectorAll('img')];
+    let at = 0;
+    let timer = 0;
+    let seen = false;
+    let ready = false;
+    const step = () => {
+      frames[at].classList.remove('is-on');
+      at = (at + 1) % frames.length;
+      frames[at].classList.add('is-on');
+    };
+    const sync = () => {
+      window.clearInterval(timer);
+      if (seen && ready && !document.hidden) timer = window.setInterval(step, 1000 / FPS);
+    };
+    new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      sync();
+      if (seen && !ready) {
+        frames.forEach((img) => (img.loading = 'eager'));
+        Promise.all(frames.map((img) => img.decode().catch(() => {}))).then(() => ((ready = true), sync()));
+      }
+    }).observe(root);
+    document.addEventListener('visibilitychange', sync);
+  }
+  const all = () => document.querySelectorAll<HTMLElement>('[data-neuf]').forEach(bind);
+  all();
+  document.addEventListener('astro:page-load', all);
+</script>
+
+<style is:global>
+  .neuf {
+    position: absolute;
+    inset: 0;
+    background: #fefefe;
+  }
+  .neuf img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    visibility: hidden;
+  }
+  .neuf img.is-on {
+    visibility: visible;
+  }
+</style>

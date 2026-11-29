@@ -1,0 +1,500 @@
+---
+/** Playground: "Attach Voice Clip" (Figma 4429:13216), live. One sheet, three states: idle (tap to record),
+    recording, review. Records from the visitor's microphone, asked for on the first tap only. The clip stays in
+    this page's memory: nothing is uploaded or stored, and it is dropped on restart, confirm or after a minute. */
+import { icons } from '../data/voice-icons';
+const BARS = 36;
+const glyph = (name: keyof typeof icons) => {
+  const [size, x, y, d] = icons[name];
+  const stop = name === 'stop';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${stop ? '<defs><linearGradient id="voice-stop" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#712BC0"/><stop offset="1" stop-color="#4A1D8C"/></linearGradient></defs>' : ''}<path transform="translate(${x} ${y})" d="${d}" fill="${stop ? 'url(#voice-stop)' : 'currentColor'}"/></svg>`;
+};
+---
+
+<div class="voice" data-voice data-state="idle">
+  <p class="voice__title">Attach Voice Clip</p>
+  <div class="voice__card">
+    <p class="voice__time" role="timer" aria-live="off"><span data-voice-now>00:00</span><span>/</span><span>02:00</span></p>
+    <p class="voice__prompt" data-voice-prompt aria-live="polite">Tap to start recording</p>
+    <div class="voice__wave" data-voice-wave aria-hidden="true">
+      {Array.from({ length: BARS }, () => <i />)}
+    </div>
+    <div class="voice__controls">
+      <button type="button" class="voice__side" data-voice-restart aria-label="Record again">
+        <Fragment set:html={glyph('arrow-counter-clockwise')} />
+      </button>
+      <button type="button" class="voice__main" data-voice-main aria-label="Start recording">
+        <span class="voice__swirl" aria-hidden="true"><b /><b /><b /></span>
+        <span class="voice__ring" aria-hidden="true" />
+        <span class="voice__glyph" data-for="idle"><Fragment set:html={glyph('microphone')} /></span>
+        <span class="voice__glyph" data-for="recording"><Fragment set:html={glyph('stop')} /></span>
+        <span class="voice__glyph" data-for="review"><Fragment set:html={glyph('play')} /></span>
+        <span class="voice__glyph" data-for="playing"><Fragment set:html={glyph('pause')} /></span>
+      </button>
+      <button type="button" class="voice__side" data-voice-done aria-label="Attach clip">
+        <Fragment set:html={glyph('check')} />
+      </button>
+    </div>
+  </div>
+  <div class="voice__note">
+    <Fragment set:html={glyph('info')} />
+    <p>The voice recording limit is 2 minutes. For the best quality, speak as clearly as possible.</p>
+  </div>
+</div>
+
+<script>
+  const LIMIT = 120;
+  const RESET = 60_000;
+  const STEP = 0.16; // seconds of recording per bar; once the row is full it scrolls
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function bind(root: HTMLElement) {
+    if (root.dataset.bound !== undefined) return;
+    root.dataset.bound = '';
+    const $ = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-voice-${name}]`)!;
+    const main = $<HTMLButtonElement>('main');
+    const restart = $<HTMLButtonElement>('restart');
+    const done = $<HTMLButtonElement>('done');
+    const now = $('now');
+    const prompt = $('prompt');
+    const bars = [...$('wave').children] as HTMLElement[];
+    const N = bars.length;
+
+    type State = 'idle' | 'asking' | 'recording' | 'review' | 'playing';
+    let state: State = 'idle';
+    let stream: MediaStream | null = null;
+    let recorder: MediaRecorder | null = null;
+    let context: AudioContext | null = null;
+    let analyser: AnalyserNode | null = null;
+    let audio: HTMLAudioElement | null = null;
+    let url = '';
+    let began = 0;
+    let length = 0;
+    let levels: number[] = [];
+    let frame = 0;
+    let timer = 0;
+    let session = 0;
+
+    const LABEL: Record<State, string> = { idle: 'Start recording', asking: 'Waiting for the microphone', recording: 'Stop recording', review: 'Play recording', playing: 'Pause' };
+    const clock = (s: number) => [s / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
+    // Figma's bars are 8 to 20 tall. Cut with a round clip, not scaled: scaling flattens the round ends.
+    const size = (bar: HTMLElement, level: number) => bar.style.setProperty('--cut', `${6 * (1 - Math.min(1, level))}px`);
+
+    function go(next: State) {
+      state = next;
+      root.dataset.state = next;
+      main.setAttribute('aria-label', LABEL[next]);
+      const review = next === 'review' || next === 'playing';
+      restart.disabled = done.disabled = !review;
+      window.clearTimeout(timer);
+      if (next === 'review') timer = window.setTimeout(reset, RESET);
+    }
+
+    const release = () => {
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+      context?.close().catch(() => {});
+      context = analyser = null;
+    };
+
+    function reset(message = 'Tap to start recording') {
+      session += 1;
+      cancelAnimationFrame(frame);
+      if (recorder?.state === 'recording') recorder.stop();
+      recorder = null;
+      release();
+      audio?.pause();
+      audio = null;
+      if (url) URL.revokeObjectURL(url);
+      url = '';
+      levels = [];
+      length = 0;
+      now.textContent = '00:00';
+      prompt.textContent = message;
+      bars.forEach((bar) => (bar.classList.remove('is-on'), size(bar, 0)));
+      go('idle');
+    }
+
+    async function record() {
+      const mine = ++session;
+      go('asking');
+      try {
+        if (!navigator.mediaDevices?.getUserMedia || !('MediaRecorder' in window)) throw new Error('unsupported');
+        const got = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (mine !== session) return got.getTracks().forEach((track) => track.stop());
+        stream = got;
+      } catch (error) {
+        const name = (error as Error).name;
+        return reset(name === 'NotAllowedError' || name === 'SecurityError' ? 'Microphone access is off' : 'No microphone found');
+      }
+      context = new AudioContext();
+      context.resume().catch(() => {});
+      analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      context.createMediaStreamSource(stream!).connect(analyser);
+      const chunks: Blob[] = [];
+      recorder = new MediaRecorder(stream!);
+      const type = recorder.mimeType;
+      recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data);
+      recorder.onstop = () => {
+        if (mine !== session) return;
+        release();
+        url = URL.createObjectURL(new Blob(chunks, { type }));
+        audio = new Audio(url);
+        audio.addEventListener('ended', () => mine === session && settle());
+        settle();
+      };
+      recorder.start();
+      levels = [];
+      began = performance.now();
+      prompt.textContent = 'Recording';
+      go('recording');
+      frame = requestAnimationFrame(listen);
+    }
+
+    const samples = new Uint8Array(1024);
+    let peak = 0;
+    function listen() {
+      if (state !== 'recording' || !analyser) return;
+      length = Math.min(LIMIT, (performance.now() - began) / 1000);
+      analyser.getByteTimeDomainData(samples);
+      let sum = 0;
+      for (const s of samples) sum += ((s - 128) / 128) ** 2;
+      const level = Math.min(1, Math.sqrt(sum / samples.length) * 5);
+      peak = Math.max(level, peak * 0.92);
+      const due = Math.floor(length / STEP);
+      while (levels.length < due) levels.push(peak);
+      now.textContent = clock(length);
+      const start = Math.max(0, levels.length - N + 1);
+      bars.forEach((bar, i) => {
+        const at = start + i;
+        const live = at === levels.length;
+        bar.classList.toggle('is-on', at <= levels.length);
+        size(bar, live ? level : (levels[at] ?? 0));
+      });
+      if (length >= LIMIT) return stop();
+      frame = requestAnimationFrame(listen);
+    }
+
+    function stop() {
+      cancelAnimationFrame(frame);
+      prompt.textContent = 'Recorded';
+      if (recorder?.state === 'recording') recorder.stop();
+    }
+
+    // The whole clip, drawn into the row.
+    const shape = () =>
+      bars.map((_, i) => {
+        const a = Math.floor((i * levels.length) / N);
+        const b = Math.max(a + 1, Math.floor(((i + 1) * levels.length) / N));
+        return Math.max(0, ...levels.slice(a, b));
+      });
+    let drawn: number[] = [];
+    function settle() {
+      cancelAnimationFrame(frame);
+      drawn = shape();
+      bars.forEach((bar, i) => (bar.classList.remove('is-on'), size(bar, drawn[i])));
+      now.textContent = clock(length);
+      go('review');
+    }
+
+    function play() {
+      if (!audio) return;
+      const mine = session;
+      audio.play().then(
+        () => mine === session && (go('playing'), (frame = requestAnimationFrame(follow))),
+        () => mine === session && settle(),
+      );
+    }
+
+    function follow(time: number) {
+      if (state !== 'playing' || !audio) return;
+      const at = Math.min(1, audio.currentTime / Math.max(0.1, length));
+      now.textContent = clock(audio.currentTime);
+      bars.forEach((bar, i) => {
+        const p = (i + 0.5) / N;
+        bar.classList.toggle('is-on', p <= at);
+        // Bars near the playhead swing; the rest hold the recording's shape.
+        const near = Math.exp(-(((p - at) * N) ** 2) / 12);
+        size(bar, reduced.matches ? drawn[i] : drawn[i] + near * 0.4 * (0.5 + 0.5 * Math.sin(time / 90 - i * 0.9)));
+      });
+      frame = requestAnimationFrame(follow);
+    }
+
+    function pause() {
+      audio?.pause();
+      cancelAnimationFrame(frame);
+      bars.forEach((bar, i) => size(bar, drawn[i]));
+      go('review');
+    }
+
+    main.addEventListener('click', () => {
+      if (state === 'idle') record();
+      else if (state === 'recording') stop();
+      else if (state === 'review') play();
+      else if (state === 'playing') pause();
+    });
+    restart.addEventListener('click', () => (reset(), main.focus({ preventScroll: true })));
+    done.addEventListener('click', () => {
+      reset('Voice clip attached');
+      main.focus({ preventScroll: true });
+      const mine = session;
+      window.setTimeout(() => mine === session && state === 'idle' && (prompt.textContent = 'Tap to start recording'), 2400);
+    });
+    // Never left listening: leaving the tab or scrolling the widget away ends the recording.
+    document.addEventListener('visibilitychange', () => document.hidden && state === 'recording' && stop());
+    window.addEventListener('pagehide', () => reset());
+    new IntersectionObserver(([entry]) => {
+      root.classList.toggle('is-seen', entry.isIntersecting);
+      if (entry.isIntersecting) return;
+      if (state === 'recording') stop();
+      if (state === 'playing') pause();
+    }).observe(root);
+    reset();
+  }
+  const all = () => document.querySelectorAll<HTMLElement>('[data-voice]').forEach(bind);
+  all();
+  document.addEventListener('astro:page-load', all);
+</script>
+
+<style is:global>
+  /* Laid out at Figma's 375 x 400 and scaled only when the tile is narrower (--k). */
+  .voice {
+    position: relative;
+    flex: none;
+    width: 375px;
+    height: 400px;
+    padding: 20px 16px;
+    border-radius: 20px;
+    background: #fcfcfc;
+    box-shadow: 0 4px 24px rgb(0 0 0 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.03);
+    font-family: 'Inter Variable', Inter, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: -0.32px;
+    color: #0a0a0a;
+    zoom: var(--k, 1);
+  }
+  .voice p {
+    margin: 0;
+  }
+  .voice__title {
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 28px;
+    letter-spacing: -0.5px;
+    text-align: center;
+  }
+  .voice__card {
+    position: absolute;
+    top: 76px;
+    left: 16px;
+    width: 343px;
+    height: 220px;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+  }
+  .voice__time {
+    position: absolute;
+    top: 19px;
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: #ededed;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: #737373;
+  }
+  .voice__time > :first-child {
+    color: #171717;
+  }
+  .voice__prompt,
+  .voice__wave {
+    position: absolute;
+    top: 75px;
+    left: 15px;
+    width: 311px;
+    height: 20px;
+    transition: opacity 0.2s ease;
+  }
+  .voice__prompt {
+    text-align: center;
+  }
+  .voice__wave {
+    display: flex;
+    justify-content: space-between;
+    opacity: 0;
+  }
+  /* 4.8 x 20, with 1px of room around it so the clip's round ends are never cut flat by pixel snapping. */
+  .voice__wave i {
+    flex: none;
+    width: 6.8px;
+    height: 22px;
+    margin: -1px;
+    --cut: 6px;
+    background: #737373;
+    clip-path: inset(calc(var(--cut) + 1px) 1px round 2.4px);
+    transition: clip-path 0.12s linear, background-color 0.2s ease;
+  }
+  .voice__wave i.is-on {
+    background: #712bc0;
+  }
+  .voice:is([data-state='recording'], [data-state='review'], [data-state='playing']) .voice__prompt {
+    opacity: 0;
+  }
+  .voice:is([data-state='recording'], [data-state='review'], [data-state='playing']) .voice__wave {
+    opacity: 1;
+  }
+  .voice__controls {
+    position: absolute;
+    top: 119px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+  }
+  .voice button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: scale 0.16s ease, opacity 0.22s ease, translate 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .voice button:active {
+    scale: 0.95;
+  }
+  .voice button:focus-visible {
+    outline: 2px solid #712bc0;
+    outline-offset: 3px;
+  }
+  .voice__side {
+    width: 40px;
+    height: 40px;
+    background: #f3e8ff;
+    color: #712bc0;
+  }
+  .voice__side:disabled {
+    visibility: hidden;
+    opacity: 0;
+  }
+  .voice__side[data-voice-restart]:disabled {
+    translate: 28px 0;
+  }
+  .voice__side[data-voice-done]:disabled {
+    translate: -28px 0;
+  }
+  .voice__main {
+    width: 80px;
+    height: 80px;
+    background: none;
+    color: #fcfcfc;
+  }
+  /* The button's gradient (#712BC0 to #4A1D8C), kept moving: three soft pools of the same purples turning
+     at different speeds over it. Transforms only. */
+  .voice__swirl {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    background: linear-gradient(#712bc0, #4a1d8c);
+    transition: opacity 0.2s ease;
+    isolation: isolate;
+  }
+  .voice__swirl b {
+    position: absolute;
+    inset: -30%;
+    animation: voice-swirl 7s linear infinite paused;
+  }
+  .voice__swirl b:nth-child(1) {
+    background: radial-gradient(38% 34% at 32% 30%, #a86bf0 0%, rgb(168 107 240 / 0) 100%), radial-gradient(34% 40% at 72% 74%, #3a1272 0%, rgb(58 18 114 / 0) 100%);
+  }
+  .voice__swirl b:nth-child(2) {
+    background: radial-gradient(30% 44% at 70% 32%, #8a3fe0 0%, rgb(138 63 224 / 0) 100%), radial-gradient(40% 26% at 30% 70%, #c79bff 0%, rgb(199 155 255 / 0) 100%);
+    animation-duration: 4.6s;
+    animation-direction: reverse;
+    opacity: 0.75;
+  }
+  .voice__swirl b:nth-child(3) {
+    background: conic-gradient(from 0deg at 46% 54%, rgb(74 29 140 / 0) 0deg, rgb(74 29 140 / 0.85) 90deg, rgb(138 63 224 / 0) 180deg, rgb(168 107 240 / 0.5) 270deg, rgb(74 29 140 / 0) 360deg);
+    animation-duration: 10s;
+  }
+  .voice.is-seen .voice__swirl b {
+    animation-play-state: running;
+  }
+  @keyframes voice-swirl {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  .voice__ring {
+    position: absolute;
+    inset: 0;
+    border: 8px solid #eedeff;
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .voice[data-state='recording'] .voice__swirl {
+    opacity: 0;
+  }
+  .voice[data-state='recording'] .voice__ring {
+    opacity: 1;
+    animation: voice-ring 1.6s ease-in-out infinite;
+  }
+  @keyframes voice-ring {
+    50% {
+      transform: scale(1.08);
+    }
+  }
+  .voice__glyph {
+    grid-area: 1 / 1;
+    position: relative;
+    display: grid;
+    opacity: 0;
+    scale: 0.6;
+    transition: opacity 0.18s ease, scale 0.26s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  .voice:is([data-state='idle'], [data-state='asking']) [data-for='idle'],
+  .voice[data-state='recording'] [data-for='recording'],
+  .voice[data-state='review'] [data-for='review'],
+  .voice[data-state='playing'] [data-for='playing'] {
+    opacity: 1;
+    scale: 1;
+  }
+  .voice[data-state='asking'] .voice__main {
+    opacity: 0.6;
+  }
+  .voice__note {
+    position: absolute;
+    top: 316px;
+    left: 16px;
+    display: flex;
+    gap: 8px;
+    width: 343px;
+    height: 64px;
+    padding: 11px;
+    border: 1px solid #ededed;
+    border-radius: 8px;
+    background: #f1f1f4;
+    color: #3b3b4d;
+  }
+  .voice__note svg {
+    flex: none;
+    margin-top: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .voice__swirl b,
+    .voice .voice__ring {
+      animation: none !important;
+    }
+  }
+</style>
