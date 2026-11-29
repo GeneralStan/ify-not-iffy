@@ -53,10 +53,30 @@ interface Part {
 }
 const parts = new Map<string, Part>();
 const done = new Map<string, Blob>();
+let silent = false; // storage didn't answer once: not asked again on this page
 const store = () => ('caches' in window ? caches.open(STORE).catch(() => null) : Promise.resolve(null));
+/** The copy on this device. Storage can be broken, full or never answer: then it's as if there were none. */
+async function stored(url: string): Promise<Blob | undefined> {
+  const look = async () => {
+    const blob = await (await (await store())?.match(url))?.blob();
+    // Listed but unreadable (the browser cleared the space) would play nothing.
+    return blob?.size && (await blob.slice(-1).arrayBuffer()).byteLength ? blob : undefined;
+  };
+  if (silent) return undefined;
+  let timer = 0;
+  const tooLong = new Promise<undefined>((resolve) => {
+    timer = window.setTimeout(() => ((silent = true), resolve(undefined)), 1500);
+  });
+  return Promise.race([look().catch(() => undefined), tooLong]).finally(() => window.clearTimeout(timer));
+}
+/** A clip that arrived but won't play isn't kept. */
+async function forget(url: string) {
+  done.delete(url);
+  await (await store())?.delete(url).catch(() => false);
+}
 
 async function keep(url: string, blob: Blob) {
-  const box = await store();
+  const box = silent ? null : await store();
   if (!box) return;
   try {
     await box.put(url, new Response(blob, { headers: { 'Content-Type': blob.type } }));
@@ -77,11 +97,10 @@ class Gone extends Error {}
 async function download(url: string, stop: AbortSignal, near: Element): Promise<Blob> {
   const ready = done.get(url);
   if (ready) return ready;
-  const kept = await (await store())?.match(url).catch(() => undefined);
+  const kept = await stored(url);
   if (kept) {
-    const blob = await kept.blob();
-    done.set(url, blob);
-    return blob;
+    done.set(url, kept);
+    return kept;
   }
   for (let tries = 0; ; ) {
     if (stop.aborted) throw stop.reason;
@@ -138,6 +157,7 @@ interface Job {
   resolve: (blob: Blob) => void;
   reject: (error: unknown) => void;
   skip: number;
+  url?: string;
 }
 const jobs: Job[] = [];
 const running = new Set<Job>();
@@ -176,7 +196,8 @@ async function run(job: Job) {
   try {
     const urls = await addresses(job.files);
     if (job.skip >= urls.length) throw new Gone();
-    job.resolve(await download(urls[job.skip], signal, job.near));
+    job.url = urls[job.skip];
+    job.resolve(await download(job.url, signal, job.near));
   } catch (error) {
     if (signal.aborted && signal.reason === 'later') jobs.push(job);
     else if (signal.aborted) job.reject(error);
@@ -198,11 +219,13 @@ export function load(video: HTMLVideoElement, late = 0): Promise<void> {
   const already = wanted.get(video);
   if (already) return already.ready;
   let job!: Job;
+  let tried!: Job;
   const attempt = (skip: number): Promise<void> =>
     new Promise<Blob>((resolve, reject) => {
       job = { near: video.closest('[data-play-tile]') ?? video, late, files: filesOf(video), stop: null, resolve, reject, skip };
       const entry = wanted.get(video);
       if (entry) entry.job = job;
+      tried = job;
       jobs.push(job);
       void pump();
     }).then(
@@ -213,7 +236,7 @@ export function load(video: HTMLVideoElement, late = 0): Promise<void> {
           urlsOf.set(video, url);
           const ok = () => (clear(), resolve());
           // This device can't play it after all: the next encoding.
-          const bad = () => (clear(), skip < 4 ? resolve(attempt(skip + 1)) : reject(new Error('unplayable')));
+          const bad = () => (clear(), void (tried.url && forget(tried.url)), skip < 4 ? resolve(attempt(skip + 1)) : reject(new Error('unplayable')));
           const timer = window.setTimeout(ok, 4000); // iOS may hold back 'canplay' until play() is called
           const clear = () => (window.clearTimeout(timer), video.removeEventListener('canplay', ok), video.removeEventListener('error', bad));
           video.addEventListener('canplay', ok);

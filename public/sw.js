@@ -32,6 +32,17 @@ async function keep(request, response) {
   }
 }
 
+/* The copy on this device. Storage can be broken or never answer: then it's as if there were none. */
+let silent = 0; // until when it isn't asked, after not answering
+const stored = (request, options) => {
+  if (Date.now() < silent) return Promise.resolve();
+  let timer;
+  const tooLong = new Promise((resolve) => {
+    timer = setTimeout(() => ((silent = Date.now() + 30000), resolve()), 1500);
+  });
+  return Promise.race([caches.match(request, options).catch(() => undefined), tooLong]).finally(() => clearTimeout(timer));
+};
+
 const late = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error('slow')), ms));
 
 self.addEventListener('fetch', (event) => {
@@ -51,13 +62,13 @@ self.addEventListener('fetch', (event) => {
     return response;
   };
   if (url.pathname.startsWith('/_astro/') || url.pathname.startsWith('/fonts/') || url.searchParams.has('v')) {
-    event.respondWith(caches.match(request).then((kept) => kept || fromNetwork()));
+    event.respondWith(stored(request).then((kept) => kept || fromNetwork()));
     return;
   }
   event.respondWith(
     (async () => {
       const page = request.mode === 'navigate';
-      const kept = await caches.match(request, { ignoreSearch: page });
+      const kept = await stored(request, { ignoreSearch: page });
       if (!kept) return fromNetwork();
       const network = fromNetwork();
       network.catch(() => {});
