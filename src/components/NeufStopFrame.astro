@@ -6,7 +6,7 @@ const frames = Array.from({ length: 9 }, (_, i) => withBase(`/playground/neuf/ne
 ---
 
 <div class="neuf" data-neuf>
-  {frames.map((src, i) => <img class:list={[i === 0 && 'is-on']} src={src} alt="" width="1208" height="688" loading="lazy" decoding="async" draggable="false" />)}
+  {frames.map((src, i) => <img class:list={[i === 0 && 'is-on']} src={src} alt="" width="1112" height="592" loading="lazy" decoding="async" draggable="false" />)}
 </div>
 
 <script>
@@ -45,10 +45,19 @@ const frames = Array.from({ length: 9 }, (_, i) => withBase(`/playground/neuf/ne
 </script>
 
 <style is:global>
+  /* A white card on the tile's stone background: the artwork's own white stays. */
   .neuf {
     position: absolute;
-    inset: 0;
+    inset: 24px;
+    border-radius: 12px;
     background: #fefefe;
+    box-shadow: 0 0 0 1px #e8e6dd;
+    overflow: hidden;
+  }
+  @media (max-width: 767px) {
+    .neuf {
+      inset: 12px;
+    }
   }
   .neuf img {
     position: absolute;

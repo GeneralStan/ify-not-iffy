@@ -1,6 +1,6 @@
 ---
 /** Playground: "Godzilla attacks the Motherland" (Figma 4417:13215). Nine aligned layers on one 8:5 canvas that
-    sways 15 degrees each way every 4s, from rest; helicopters, Godzilla and the lettering stand off the sky. Amber 300 fills the tile and stays put.
+    sways 15 degrees each way every 5.7s at a steady pace, from rest; helicopters, Godzilla and the lettering stand off the sky. Amber 300 fills the tile and stays put.
     Depths are in container units, so they hold at any size. playground-sims/godzilla: clean.py, then split.py. */
 import { withBase } from '../lib/url';
 // Back to front. Depth only: nothing moves on its own.
@@ -38,9 +38,11 @@ const layers = [['sky', 0], ['lightning', 1.6], ['heli-far', 3], ['heli-mid', 4]
     width: min(100cqw, 160cqh);
     aspect-ratio: 8 / 5;
     transform-style: preserve-3d;
+    /* One even pace: 13 degrees a second from side to side, with a short soft turn at each end. The easings are
+       exact halves of a parabola, so the speed never jumps. It starts from rest and works up to that pace. */
     animation:
-      poster-start 2s cubic-bezier(0.45, 0, 0.45, 1) both paused,
-      poster-turn 2s cubic-bezier(0.37, 0, 0.63, 1) 2s infinite alternate paused;
+      poster-start 1714ms cubic-bezier(0.333, 0, 0.667, 0.333) both paused,
+      poster-turn 5714ms linear 1714ms infinite paused;
   }
   .poster.is-seen .poster__canvas {
     animation-play-state: running;
@@ -60,15 +62,36 @@ const layers = [['sky', 0], ['lightning', 1.6], ['heli-far', 3], ['heli-mid', 4]
       transform: rotateY(0deg);
     }
     to {
-      transform: rotateY(15deg);
+      transform: rotateY(11.25deg);
     }
   }
   @keyframes poster-turn {
-    from {
-      transform: rotateY(15deg);
+    0% {
+      transform: rotateY(11.25deg);
+      animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
     }
-    to {
+    10% {
+      transform: rotateY(15deg);
+      animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+    }
+    20% {
+      transform: rotateY(11.25deg);
+      animation-timing-function: linear;
+    }
+    50% {
+      transform: rotateY(-11.25deg);
+      animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1);
+    }
+    60% {
       transform: rotateY(-15deg);
+      animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+    }
+    70% {
+      transform: rotateY(-11.25deg);
+      animation-timing-function: linear;
+    }
+    100% {
+      transform: rotateY(11.25deg);
     }
   }
   @media (prefers-reduced-motion: reduce) {

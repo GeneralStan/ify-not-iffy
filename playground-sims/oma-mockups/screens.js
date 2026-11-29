@@ -1,5 +1,5 @@
 /* The three Oma screens (Figma 4430:13895): their own Figma Motion, plus the owner's additions (Nov 29, 2026):
-   1. the lines sway once drawn; the avatar pops out to its corner at 4s and back in at 8s;
+   1. the logo draws itself along its own strokes; the lines sway once drawn; the avatar pops out to its corner at 4s and back in at 8s;
    2. the photos drift apart and together every 8.1s; the blue line sways once drawn;
    3. avatar, then the bubble growing from its tail and swinging down to level with the question, then the cards, then coins dropping in; every
       8s, over the splash's drifting blurs (24s, so three rounds make the loop). */
@@ -17,7 +17,7 @@ const wrap = SCREEN === 2 ? ['4430:13417', '4430:13422'] : SCREEN === 3 ? [bubbl
 const av = MOTION['4430:13472'];
 const motion = { ...MOTION }; const BLOBS = { '4153:17371': '4430:13464', '4153:17372': '4430:13465', '4153:17373': '4430:13466', '4153:17374': '4430:13467' };
 if (SCREEN === 3) for (const id in BLOBS) motion[id] = MOTION[BLOBS[id]];
- if (SCREEN === 1) delete motion['4430:13472'];
+ if (SCREEN === 1) { delete motion['4430:13472']; delete motion['4430:13470']; } // avatar and logo: below
 const topSection = '4153:17460', edges = ['4153:17461', '4153:17466'];
 const main = draw(TREE, motion, svg, { image, wrap: SCREEN === 1 ? ['4430:13472'] : wrap, skip: (n) => chrome(n) || n.id === topSection || n.id === edges[1] || n.n === 'Rectangle 40' || n.n === 'Glass Effect' || n.n === 'Symbol' });
 const over = { ...TREE, c: [] }; const collect = (n) => { if (chrome(n) || n.id === topSection) over.c.push(n); else if (n.t === 'FRAME') (n.c ?? []).forEach(collect); }; collect(TREE);
@@ -49,13 +49,36 @@ function coinAt(u, side) {
   for (const [d, h] of HOPS) { if (v < d) return { hop: h * 4 * (v / d) * (1 - v / d), y: 0, r: rock, q }; v -= d; }
   return { y: 0, r: rock, q };
 }
+// Screen 1's logo draws itself in place: a brush in each letter's mask travels along the letter's own strokes
+// (logo-strokes.js), all three letters at once, over 1.1s from 0.15s. The brush runs slim so it doesn't touch the next
+// stroke, and fills out once its stroke is done. It replaces the file's scale-in and plays once, in the opening.
+const pens = [], LOGO_AT = 0.15, LOGO_END = 1.35;
+let logoPaths = [];
+if (SCREEN === 1) {
+  const logo = find(TREE, (n) => n.n === 'Oma Logo Vector');
+  logoPaths = [...svg.querySelectorAll('path')].filter((p) => logo.fg.some(([d]) => d === p.getAttribute('d'))).sort((p, q) => p.getBBox().x - q.getBBox().x);
+  // [start, seconds, when it fills out] for each stroke, in logo-strokes.js order
+  const TIMES = [[0, 1.1, 0.55], [0, 0.35, 0.5], [0.3, 0.4, 0.66], [0.65, 0.45, 0.94], [0, 0.65, 0.96], [0.55, 0.55, 0.96]];
+  'Oma'.split('').forEach((c, i) => {
+    const m = el('mask', { id: 'pen-' + c, maskUnits: 'userSpaceOnUse', x: -20, y: -20, width: 170, height: 90 }, svg);
+    STROKES.forEach(([letter, P], k) => { if (letter === c) { const e = el('path', { d: smoothPath(P), fill: 'none', stroke: '#fff', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, m); pens.push({ e, len: e.getTotalLength(), time: TIMES[k], slim: c === 'O' ? 7.6 : 6.7 }); } });
+  });
+}
+const reveal = (t) => {
+  logoPaths.forEach((p, i) => (t < LOGO_END ? p.setAttribute('mask', `url(#pen-${'Oma'[i]})`) : p.removeAttribute('mask')));
+  pens.forEach(({ e, len, time: [at0, d, full], slim }) => {
+    const k = seg(t - LOGO_AT, at0, d, inOut);
+    e.setAttribute('visibility', k <= 0 ? 'hidden' : 'visible'); e.setAttribute('stroke-dasharray', k >= 1 ? 'none' : `${k * len} 9999`);
+    e.setAttribute('stroke-width', lerp(slim, 9.4, seg(t - LOGO_AT, full, 0.16, inOut)));
+  });
+};
 const W = main.wraps, tf = (id, s) => W[id] && W[id].setAttribute('transform', s), op = (id, v) => W[id] && W[id].setAttribute('opacity', v);
 window.CLIPS = { 1: { open: [0, 8], loop: [8, 24] }, 2: { open: [0, 8.1], loop: [8.1, 24.3] }, 3: { loop: [0, 24] } }[SCREEN];
 window.POSTER = { 1: 3, 2: 3, 3: 5 }[SCREEN];
 window.pose = (t) => {
   if (SCREEN === 1) {
     // blobs loop every 24s; eyes every 6s from each arrival; lines and logo draw once
-    main.pose(t); sway(t); const blink = t % 8;
+    main.pose(t); sway(t); reveal(t); const blink = t % 8;
     for (const { n, g, k, base } of main.live) {
       const eye = n.id === '4430:13476' || n.id === '4430:13477', blob = n.n.startsWith('Ellipse'); if (!eye && !blob) continue;
       const u = blob ? t % 24 : blink % 6, v = (q, o) => (k[q] ? at(k[q], u) : o), xy = v('TRANSLATION_XY', { x: 0, y: v('TRANSLATION_Y', 0) }), s = v('SCALE_XY', { x: v('SCALE_X', 1), y: v('SCALE_Y', 1) });
@@ -77,12 +100,12 @@ window.pose = (t) => {
     // The bubble grows out of its tail while it swings down to level: one slow ease each, no bounce, and the swing
     // lands a little after the size. Size is set from how far its left edge may reach, so a tilted bubble (whose
     // corner reaches further) stays inside the 16px margin without ever being clamped, which is what used to jerk.
-    const grow = seg(t, 0.7, 1.15, bez(0.22, 0.8, 0.24, 1)), fall = seg(t, 0.75, 1.45, bez(0.3, 0.1, 0.15, 1)), leave = exit(0.2);
+    const grow = seg(t, 0.7, 0.312, bez(0.3, 0.2, 0.5, 1)), fall = seg(t, 0.718, 0.384, bez(0.36, 0.1, 0.5, 1)), leave = exit(0.2);
     const deg = 20 * (1 - fall) + 14 * leave, th = (deg * Math.PI) / 180, reach = 333 / (333 * Math.cos(th) + 172.6 * Math.sin(th));
     const size = Math.max(1e-4, grow * reach * (1 - leave));
     tf(bubble, `translate(333.5,6) rotate(${deg}) scale(${size}) translate(-333,-6)`); op(bubble, seg(t, 0.7, 0.16) * (1 - seg(t, 7.6, 0.15)));
     cards.forEach((id, i) => {
-      const at0 = 1.55 + i * 0.13, k = 1 - seg(t, at0, 0.8, spring(0.3)), x = exit((4 - i) * 0.04), s = 1 - 0.08 * Math.max(0, k);
+      const at0 = 0.98 + i * 0.13, k = 1 - seg(t, at0, 0.8, spring(0.3)), x = exit((4 - i) * 0.04), s = 1 - 0.08 * Math.max(0, k);
       const c = find(TREE, (n) => n.id === id), cx = 184, cy = c.m[1][2] + c.h / 2;
       tf(id, `translate(0,${260 * k + 420 * x}) translate(${cx},${cy}) scale(${s}) translate(${-cx},${-cy})`); op(id, seg(t, at0, 0.18) * (1 - seg(t, 7.35 + (4 - i) * 0.04, 0.2)));
       stacks[i].forEach((coin, j) => {

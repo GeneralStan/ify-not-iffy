@@ -21,7 +21,7 @@ export const playgroundHead = {
   lead: '1M+ tokens burnt, 7,000 Github commits & counting',
 };
 
-export const categories = ['Motion', 'Product', '3D', 'Illustration'] as const;
+export const categories = ['Motion', 'Product', 'Illustration'] as const;
 export type Category = (typeof categories)[number];
 
 export type RowType = 'full' | 'two' | 'three' | 'bento';
@@ -62,7 +62,7 @@ export interface Piece {
   live?: 'voice' | 'godzilla' | 'neuf' | 'oma';
   /** What a live piece is, for people who can't see it. */
   about?: string;
-  /** Settles from a slight tilt as it is scrolled into view. */
+  /** Rises into place from a tilt, once, when it comes into view. */
   tilt?: boolean;
   /** The Sarge feature bento (src/components/SargeBento.astro), at its natural height. */
   sarge?: boolean;
@@ -138,7 +138,7 @@ export const pieces: Piece[] = [
   {
     title: 'Godzilla attacks the Motherland',
     about: 'Poster: Godzilla wades towards a cable-stayed bridge in a lightning storm, under “Godzilla attacks the Motherland! The future”.',
-    categories: ['Illustration', '3D'],
+    categories: ['Motion', 'Illustration'],
     aspect: 8 / 5,
     edge: true,
     live: 'godzilla', ownRowPhone: true,

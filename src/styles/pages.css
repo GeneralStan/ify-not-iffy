@@ -21,7 +21,7 @@
   margin-bottom: clamp(32px, 4.4vw, 64px);
 }
 
-/* Filter Pill: Label/Medium, 16 x 8, fully round. Idle: 1px Stone/150 outline. Hover: Stone/100.
+/* Filter Pill: Label/Medium, 16 x 8, fully round. Idle: 1px Stone/150 outline. Hover: Neutral/100, pressed: Neutral/200.
    Selected: Stone/950 with Neutral/0 text. */
 .play-filters {
   display: flex;
@@ -48,11 +48,12 @@
 
 @media (hover: hover) and (pointer: fine) {
   .play-filter:hover {
-    background: var(--color-stone-100);
+    background: var(--color-neutral-100);
   }
 }
 
 .play-filter:active {
+  background: var(--color-neutral-200);
   scale: 0.96;
 }
 
