@@ -1,42 +1,88 @@
 ---
-/** Playground: the Neuf mark as a stop-frame (Figma 4411:50871): nine frames, three a second, hard cuts, looping.
-    Starts once every frame is decoded; paused off screen. Reduced motion shows Neuf 1. */
-import { withBase } from '../lib/url';
-const frames = Array.from({ length: 9 }, (_, i) => withBase(`/playground/neuf/neuf-${i + 1}.webp`));
+/** Playground: the Neuf mark as a stop-frame (Figma 4411:50871): nine frames, three a second, hard cuts, looping,
+    over the circles and lines they were built on (src/data/neuf-construction.ts). In view, the construction draws
+    itself once (1.5s), then the designs start; what each one uses goes darker. Paused off screen. Reduced motion
+    shows the finished construction under Neuf 1. The frames are cut out by playground-sims/neuf/cut.py. */
+import { asset } from '../lib/media';
+import { W, H, centre, circles, rays, points } from '../data/neuf-construction';
+const frames = Array.from({ length: 9 }, (_, i) => asset(`/playground/neuf/neuf-${i + 1}.webp`));
+const part = (list: number[]) => ({ 'data-use': list.join(' '), class: list.includes(1) ? 'is-used' : undefined });
 ---
 
 <div class="neuf" data-neuf>
-  {frames.map((src, i) => <img class:list={[i === 0 && 'is-on']} src={src} alt="" width="1112" height="592" loading="lazy" decoding="async" draggable="false" />)}
+  <svg class="neuf__plan" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <g class="neuf__axes">
+      <line x1="-400" y1={centre.y} x2={W + 400} y2={centre.y} pathLength="1" />
+      <line x1={centre.x} y1="-400" x2={centre.x} y2={H + 400} pathLength="1" />
+    </g>
+    <g>
+      {rays.map((l) => <line {...part(l.frames)} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} pathLength="1" />)}
+    </g>
+    <g>
+      {
+        circles.map((c, i) => (
+          <circle {...part(c.frames)} cx={centre.x} cy={centre.y} r={c.r} pathLength="1" style={`--i: ${i}`} transform={`rotate(-90 ${centre.x} ${centre.y})`} />
+        ))
+      }
+    </g>
+    <g class="neuf__points">
+      {points.map((p) => <circle {...part(p.frames)} cx={p.x} cy={p.y} r="3.6" />)}
+    </g>
+  </svg>
+  {frames.map((src, i) => <img class:list={[i === 0 && 'is-on']} src={i ? undefined : src} data-src={i ? src : undefined} alt="" width={W} height={H} loading="lazy" decoding="async" draggable="false" />)}
 </div>
 
 <script>
+  import { whenLoaded } from '../scripts/pictures';
   const FPS = 3;
+  /** The last point has landed by now (see the delays below). */
+  const DRAWN = 1500;
   function bind(root: HTMLElement) {
     if (root.dataset.bound !== undefined) return;
     root.dataset.bound = '';
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const frames = [...root.querySelectorAll('img')];
+    const parts = [...root.querySelectorAll<SVGElement>('[data-use]')].map((el) => ({ el, use: el.dataset.use!.split(' ').map(Number) }));
     let at = 0;
     let timer = 0;
     let seen = false;
     let ready = false;
+    let drawn = false;
     const step = () => {
       frames[at].classList.remove('is-on');
       at = (at + 1) % frames.length;
       frames[at].classList.add('is-on');
+      for (const { el, use } of parts) el.classList.toggle('is-used', use.includes(at + 1));
     };
     const sync = () => {
       window.clearInterval(timer);
-      if (seen && ready && !document.hidden) timer = window.setInterval(step, 1000 / FPS);
+      if (seen && ready && drawn && !document.hidden) timer = window.setInterval(step, 1000 / FPS);
     };
-    new IntersectionObserver(([entry]) => {
-      seen = entry.isIntersecting;
-      sync();
-      if (seen && !ready) {
-        frames.forEach((img) => (img.loading = 'eager'));
-        Promise.all(frames.map((img) => img.decode().catch(() => {}))).then(() => ((ready = true), sync()));
-      }
-    }).observe(root);
+    root.classList.add('is-waiting');
+    let begun = false;
+    const draw = () => {
+      begun = true;
+      root.classList.replace('is-waiting', 'is-drawing');
+      window.setTimeout(() => {
+        root.classList.remove('is-drawing');
+        drawn = true;
+        sync();
+      }, DRAWN);
+    };
+    let decoding = false;
+    new IntersectionObserver(
+      ([entry]) => {
+        seen = entry.isIntersecting;
+        sync();
+        if (seen && !decoding) {
+          decoding = true;
+          // The first design, then the rest.
+          Promise.all(frames.map((img, i) => (i ? whenLoaded(frames[0]).then(() => ((img.loading = 'eager'), (img.src = img.dataset.src!), whenLoaded(img))) : whenLoaded(img)).then(() => img.decode().catch(() => {})))).then(() => ((ready = true), sync()));
+        }
+        if (!begun && entry.intersectionRatio >= 0.4) draw();
+      },
+      { threshold: [0, 0.4] },
+    ).observe(root);
     document.addEventListener('visibilitychange', sync);
   }
   const all = () => document.querySelectorAll<HTMLElement>('[data-neuf]').forEach(bind);
@@ -59,15 +105,72 @@ const frames = Array.from({ length: 9 }, (_, i) => withBase(`/playground/neuf/ne
       inset: 12px;
     }
   }
-  .neuf img {
+  .neuf img,
+  .neuf__plan {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  .neuf img {
     visibility: hidden;
   }
   .neuf img.is-on {
     visibility: visible;
+  }
+  /* The design arrives once its construction is drawn. */
+  .neuf:is(.is-waiting, .is-drawing) img {
+    visibility: hidden;
+  }
+
+  .neuf__plan :is(line, circle) {
+    fill: none;
+    stroke: #e3e3e3;
+    stroke-width: 1.4;
+    stroke-opacity: 0.7;
+  }
+  .neuf__plan .is-used {
+    stroke: #c6c6c6;
+  }
+  .neuf__points circle {
+    fill: #d6d6d6;
+    stroke: none;
+  }
+  .neuf__points .is-used {
+    fill: #8f8f8f;
+    stroke: none;
+  }
+
+  .neuf.is-waiting .neuf__plan g:not(.neuf__points) > * {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .neuf.is-waiting .neuf__points {
+    opacity: 0;
+  }
+  .neuf.is-drawing .neuf__plan g:not(.neuf__points) > * {
+    stroke-dasharray: 1;
+    animation: neuf-draw 900ms var(--motion-ease-in-out) both;
+    animation-delay: calc(var(--i, 5) * 40ms);
+  }
+  .neuf.is-drawing .neuf__axes > * {
+    animation-delay: 0ms;
+  }
+  .neuf.is-drawing .neuf__points {
+    animation: neuf-points 240ms var(--motion-ease-fade) 1180ms both;
+  }
+  @keyframes neuf-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes neuf-points {
+    from {
+      opacity: 0;
+    }
   }
 </style>

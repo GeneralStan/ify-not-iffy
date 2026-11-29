@@ -115,3 +115,7 @@ The third-party skills end with a "Deliver & verify (standalone HTML)" section. 
 - Phones are drawn by `src/lib/device.ts` (`Device.astro`) around a video of the screen alone. Never bake in or ship a manufacturer's bezel.
 - Keep clips about as wide as they show at 2x. Measure smoothness in Safari by the frames each video presents (`requestVideoFrameCallback`, `presentedFrames`), on a quiet machine. rAF counts and screen-recording gaps prove nothing.
 - A spring that must stay inside a margin: hold its size to what fits at that angle, with smooth functions only. `abs()`, `min()` or clamping in the middle of a move shows as a jerk.
+
+## Slow connections
+
+Every Playground piece must look complete before its clip arrives, and survive a dropped connection. Read `docs/slow-connections.md` before adding or re-rendering one; after re-rendering a clip, run `playground-sims/motion/encode.sh <name>`.

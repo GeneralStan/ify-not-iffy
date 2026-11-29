@@ -1,0 +1,75 @@
+---
+/** A looping Playground clip with its poster underneath: the poster shows until the clip has arrived and painted.
+    `transparent`: VP9-alpha WebM for Chrome and Firefox, HEVC-alpha MP4 for Safari (which drops the WebM's alpha);
+    the poster goes once the clip shows, or it would be seen through it. */
+import Still from './Still.astro';
+import { asset } from '../lib/media';
+interface Props { src: string; webm: string; poster: string }
+const { src, webm, poster } = Astro.props;
+---
+
+<span class="safe-video" data-safe-video>
+  <Still src={poster} />
+  <video class="clip" data-files={JSON.stringify({ full: { hevc: asset(src), vp9: asset(webm) } })} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
+</span>
+
+<script>
+  import { load, painted, startOrAsk } from '../scripts/clips';
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function bind(root: HTMLElement) {
+    if (root.dataset.bound !== undefined) return;
+    root.dataset.bound = '';
+    if (reduced.matches || !('IntersectionObserver' in window)) return;
+    const video = root.querySelector('video')!;
+    let ready = false;
+    let seen = false;
+    const sync = () => {
+      if (!ready) return;
+      if (!seen || document.hidden) return video.pause();
+      video
+        .play()
+        .then(() => painted(video))
+        .then(() => !video.paused && (video.classList.add('is-on'), root.classList.add('is-on')))
+        .catch(() => undefined);
+    };
+    const begin = () => load(video).then(() => ((ready = true), sync()), () => {});
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && (near.disconnect(), startOrAsk(root, begin)), { rootMargin: '100% 0px' });
+    near.observe(root);
+    new IntersectionObserver(([e]) => ((seen = e.isIntersecting), sync())).observe(root);
+    document.addEventListener('visibilitychange', sync);
+  }
+  const all = () => document.querySelectorAll<HTMLElement>('[data-safe-video]').forEach(bind);
+  all();
+  document.addEventListener('astro:page-load', all);
+</script>
+
+<style is:global>
+  .safe-video {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  .safe-video.safe-video :is(img, video) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .device__screen .safe-video.safe-video :is(img, video) {
+    object-fit: cover;
+  }
+  .safe-video .blur-up {
+    background-size: contain;
+  }
+  video.clip {
+    opacity: 0;
+  }
+  video.clip.is-on {
+    opacity: 1;
+  }
+  .safe-video.is-on img {
+    visibility: hidden;
+  }
+</style>

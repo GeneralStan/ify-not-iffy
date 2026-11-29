@@ -2,22 +2,35 @@
 /** Playground: "Godzilla attacks the Motherland" (Figma 4417:13215). Nine aligned layers on one 8:5 canvas that
     sways 15 degrees each way every 5.7s at a steady pace, from rest; helicopters, Godzilla and the lettering stand off the sky. Amber 300 fills the tile and stays put.
     Depths are in container units, so they hold at any size. playground-sims/godzilla: clean.py, then split.py. */
-import { withBase } from '../lib/url';
+import BlurUp from './BlurUp.astro';
+import { asset } from '../lib/media';
 // Back to front. Depth only: nothing moves on its own.
 const layers = [['sky', 0], ['lightning', 1.6], ['heli-far', 3], ['heli-mid', 4], ['heli-near', 6], ['godzilla', 8.5], ['upper', 15], ['lower', 17], ['future', 13]] as const;
+const file = (name: string) => `/playground/godzilla/${name}.webp`;
 ---
 
 <div class="poster" data-poster>
   <div class="poster__canvas">
+    <BlurUp src={layers.map(([name]) => file(name))} />
     {layers.map(([name, z]) => (
-      <img class="poster__layer" style={`--z: ${z};`} src={withBase(`/playground/godzilla/${name}.webp`)} alt="" width="1280" height="800" loading="lazy" decoding="async" draggable="false" />
+      <img class="poster__layer" style={`--z: ${z};`} src={asset(file(name))} alt="" width="1280" height="800" loading="lazy" decoding="async" draggable="false" />
     ))}
   </div>
 </div>
 
 <script>
+  import { whenLoaded } from '../scripts/pictures';
   const view = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('is-seen', e.isIntersecting)));
-  const bind = () => document.querySelectorAll('[data-poster]').forEach((el) => view.observe(el));
+  const bind = () => document.querySelectorAll<HTMLElement>('[data-poster]:not([data-bound])').forEach((el) => {
+      el.dataset.bound = '';
+      // The blurred poster stands in until every layer is here: never half of it.
+      el.classList.add('is-loading');
+      Promise.all([...el.querySelectorAll('img')].map((img) => whenLoaded(img).then(() => img.decode().catch(() => {})))).then(() => {
+        el.classList.remove('is-loading');
+        el.querySelector('.blur-up')?.classList.add('is-done');
+      });
+      view.observe(el);
+    });
   bind();
   document.addEventListener('astro:page-load', bind);
 </script>
@@ -56,6 +69,16 @@ const layers = [['sky', 0], ['lightning', 1.6], ['heli-far', 3], ['heli-mid', 4]
     transform: translateZ(calc(var(--z) * 1cqh)) scale(calc((160 - var(--z)) / 160));
     pointer-events: none;
     user-select: none;
+  }
+  .poster .blur-up {
+    visibility: hidden;
+  }
+  .poster.is-loading .blur-up {
+    visibility: visible;
+    display: block;
+  }
+  .poster.is-loading .poster__layer {
+    opacity: 0;
   }
   @keyframes poster-start {
     from {

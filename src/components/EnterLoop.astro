@@ -1,78 +1,104 @@
 ---
 /** A rendered piece as two clips: `enter` plays once when it is on screen, then `loop`, whose first frame is where
     `enter` ends (playground-sims/motion/render.mjs). Paused off screen. Reduced motion, or playback refused: the poster.
-    `phone`: smaller files for phones (name-enter-phone.mp4). No `enter` clip: loop only. */
-import { withBase } from '../lib/url';
-interface Props { name: string; phone?: boolean; enter?: boolean }
-const { name, phone = false, enter = true } = Astro.props;
-const file = (clip: string) => withBase(`/playground/${name}-${clip}`);
+    No `enter` clip: loop only.
+    The finished poster is what shows until a clip has arrived. If `enter` is there in time, the frame waits where it
+    starts and it plays; if not, it is skipped and the loop fades in over the poster (docs/slow-connections.md). */
+import Still from './Still.astro';
+import { asset, clipFiles } from '../lib/media';
+interface Props { name: string; enter?: boolean }
+const { name, enter = true } = Astro.props;
+const at = `/playground/${name}`;
+const files = (clip: string) => JSON.stringify(clipFiles(`${at}-${clip}`));
 ---
 
-<span class="enter-loop" data-enter-loop data-phone={phone ? '' : undefined}>
-  <picture>
-    <source media="(prefers-reduced-motion: no-preference)" srcset={file('start.webp')} />
-    <img src={file('poster.webp')} alt="" loading="lazy" decoding="async" />
-  </picture>
-  <video data-clip="loop" data-src={file('loop')} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
-  {enter && <video data-clip="enter" data-src={file('open')} muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>}
+<span class="enter-loop" data-enter-loop>
+  <Still src={`${at}-poster.webp`} />
+  {enter && <img class="enter-loop__start" data-src={asset(`${at}-start.webp`)} alt="" hidden draggable="false" />}
+  <video data-clip="loop" data-files={files('loop')} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
+  {enter && <video data-clip="enter" data-files={files('open')} muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>}
 </span>
 
 <script>
+  import { cancel, load, painted, release, startOrAsk } from '../scripts/clips';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /** How long a frame on screen waits for its opening before the loop is fetched instead. */
+  const GRACE = 700;
   function bind(root: HTMLElement) {
     if (root.dataset.bound !== undefined) return;
     root.dataset.bound = '';
-    if (reduced.matches) return;
-    const small = 'phone' in root.dataset && window.matchMedia('(max-width: 767px)').matches ? '-phone' : '';
+    if (reduced.matches || !('IntersectionObserver' in window)) return;
     const loop = root.querySelector<HTMLVideoElement>('[data-clip="loop"]')!;
     const enter = root.querySelector<HTMLVideoElement>('[data-clip="enter"]');
-    const load = (video: HTMLVideoElement) => {
-      if (video.childElementCount) return;
-      for (const type of ['mp4', 'webm']) {
-        const source = document.createElement('source');
-        source.src = `${video.dataset.src}${small}.${type}`;
-        source.type = `video/${type}`;
-        video.append(source);
-      }
-      video.preload = 'auto';
-      video.load();
-    };
-    let current = enter ?? loop;
+    const start = root.querySelector<HTMLImageElement>('.enter-loop__start');
+    let current: HTMLVideoElement | null = null; // what plays when on screen
+    let begun = false;
     let seen = false;
-    // A clip shows once it has painted a frame, so nothing flashes.
-    const painted = (video: HTMLVideoElement, done: () => void) => {
-      let once = false;
-      const go = () => !once && ((once = true), done());
-      if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(go);
-      window.setTimeout(go, 500);
-    };
+    let late = false;
+
+    const refuse = () => start && (start.hidden = true);
     const play = () => {
-      const video = current;
+      const video = current!;
       video
         .play()
-        .then(() => painted(video, () => {
+        .then(() => painted(video))
+        .then(() => {
           if (video.paused) return;
           video.classList.add('is-on');
+          if (start) start.hidden = true;
           if (video === loop && enter) {
             enter.classList.remove('is-on');
-            enter.querySelectorAll('source').forEach((source) => source.remove());
-            enter.load();
+            release(enter);
           }
-        }))
-        .catch((error) => error?.name !== 'AbortError' && root.querySelector('picture > source')?.remove());
+        })
+        .catch((error) => error?.name !== 'AbortError' && refuse());
     };
-    const sync = () => (seen && !document.hidden ? play() : current.pause());
-    enter?.addEventListener('ended', () => {
-      current = loop;
-      sync();
-    });
-    new IntersectionObserver(([e]) => e.isIntersecting && (enter && load(enter), load(loop)), { rootMargin: '60% 0px' }).observe(root);
+    const sync = () => current && (seen && !document.hidden ? play() : current.pause());
+    const useLoop = (fade: boolean) =>
+      load(loop, fade ? 0 : 1).then(() => {
+        if (fade) loop.classList.add('is-late');
+        current = loop;
+        sync();
+      }, refuse);
+
+    function begin() {
+      if (begun) return;
+      begun = true;
+      if (!enter) return void useLoop(true);
+      load(enter).then(
+        () => {
+          if (late) return;
+          current = enter;
+          // Not in view yet: wait where the opening starts.
+          if (!seen && start) {
+            start.src = start.dataset.src!;
+            start.decode().then(() => !enter.classList.contains('is-on') && !late && (start.hidden = false)).catch(() => {});
+          }
+          const next = load(loop, 1);
+          enter.addEventListener('ended', () => next.then(() => ((current = loop), sync()), () => {}), { once: true });
+          sync();
+        },
+        () => !late && useLoop(true),
+      );
+      if (seen) wait();
+    }
+    const wait = () =>
+      window.setTimeout(() => {
+        if (!enter || !begun || current || late || !seen) return;
+        late = true;
+        cancel(enter);
+        useLoop(true);
+      }, GRACE);
+
+    const near = new IntersectionObserver(([e]) => e.isIntersecting && (near.disconnect(), startOrAsk(root, begin)), { rootMargin: '100% 0px' });
+    near.observe(root);
     new IntersectionObserver(([e]) => {
+      const was = seen;
       seen = e.intersectionRatio >= 0.2;
-      if (current.childElementCount) sync();
-      else if (seen) (load(current), sync());
+      if (seen && !was) wait();
+      sync();
     }, { threshold: [0, 0.2] }).observe(root);
-    document.addEventListener('visibilitychange', () => current.childElementCount && sync());
+    document.addEventListener('visibilitychange', sync);
   }
   const all = () => document.querySelectorAll<HTMLElement>('[data-enter-loop]').forEach(bind);
   all();
@@ -98,5 +124,12 @@ const file = (clip: string) => withBase(`/playground/${name}-${clip}`);
   }
   .enter-loop video.is-on {
     opacity: 1;
+  }
+  /* Arriving after the poster has been looked at: it fades in instead of cutting. */
+  .enter-loop video.is-late {
+    transition: opacity 320ms var(--motion-ease-fade);
+  }
+  .enter-loop img[hidden] {
+    display: none;
   }
 </style>

@@ -232,6 +232,37 @@
   overflow: visible;
 }
 
+/* Slow connections and data saver: the still stays and the clip plays when asked for (src/scripts/clips.ts). */
+.play-tile:has(> .play-ask) {
+  position: relative;
+}
+
+.play-ask {
+  position: absolute;
+  z-index: 3;
+  right: 16px;
+  bottom: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #101010;
+  color: #fff;
+  cursor: pointer;
+}
+
+.play-ask[disabled] {
+  cursor: default;
+}
+
+.play-ask:focus-visible {
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 4px #101010;
+}
+
 /* Its own near-white runs to the edge; the tile's hairline keeps it off the page. */
 .play-tile.play-tile--neuf {
   border: 1px solid #f0ede5;

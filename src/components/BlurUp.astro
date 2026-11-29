@@ -1,0 +1,28 @@
+---
+/** A blurred 24px preview, inside the page itself, behind the picture that follows it. src/scripts/pictures.ts clears
+    it once that picture has loaded. */
+import { preview, previewStack } from '../lib/media';
+interface Props { src: string | string[] }
+const { src } = Astro.props;
+const data = await (Array.isArray(src) ? previewStack(src) : preview(src));
+---
+
+<span class="blur-up" aria-hidden="true" style={`background-image: url(${data});`}></span>
+
+<style is:global>
+  .blur-up {
+    position: absolute;
+    inset: 0;
+    background: center / cover no-repeat;
+    filter: blur(8px);
+    clip-path: inset(0);
+    pointer-events: none;
+  }
+  .blur-up.is-done {
+    display: none;
+  }
+  /* A picture that failed waits out of sight for its next try: never a broken-image box. */
+  img.is-missing {
+    visibility: hidden !important;
+  }
+</style>

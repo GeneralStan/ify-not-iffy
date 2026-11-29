@@ -2,7 +2,9 @@
 /** Playground: the Sarge feature bento (Figma "Sarge Landing Page" 4403:14442). Each card is two clips
     rendered frame by frame from its vectors (playground-sims/sarge): `enter` once, then `loop`, whose first
     frame is where `enter` ends. All four share one beat. The poster is the card at rest. */
-import { withBase } from '../lib/url';
+import Still from './Still.astro';
+import { asset, clipFiles } from '../lib/media';
+const at = (id: string) => `/playground/sarge/${id}`;
 const columns = [
   [
     { id: 'expense', order: 0, h: 473, label: 'Expense Tracking: a bar chart of total expenses with two cursors reading amounts.' },
@@ -20,16 +22,12 @@ const columns = [
     <div class="sarge__column">
       {cards.map((card) => (
         <div class="sarge__card" data-sarge={card.id} data-order={card.order} style={`aspect-ratio: 589 / ${card.h};`} role="img" aria-label={card.label}>
-          <picture>
-            {/* Before it plays, a card is where its entrance starts: the finished card would flash first. */}
-            <source media="(prefers-reduced-motion: no-preference)" srcset={withBase(`/playground/sarge/${card.id}-start.webp`)} />
-            <img src={withBase(`/playground/sarge/${card.id}.webp`)} alt="" loading="lazy" decoding="async" width="589" height={card.h} />
-          </picture>
+          {/* The finished card shows until its clips have arrived. If they are there before it is on screen, it
+              waits where the entrance starts instead. */}
+          <Still src={`${at(card.id)}.webp`} width="589" height={card.h} />
+          <img class="sarge__start" data-src={asset(`${at(card.id)}-start.webp`)} alt="" hidden />
           {['loop', 'enter'].map((clip) => (
-            <video data-clip={clip} muted playsinline loop={clip === 'loop'} preload="none" aria-hidden="true" tabindex="-1">
-              <source src={withBase(`/playground/sarge/${card.id}-${clip}.mp4`)} type="video/mp4" />
-              <source src={withBase(`/playground/sarge/${card.id}-${clip}.webm`)} type="video/webm" />
-            </video>
+            <video data-clip={clip} data-files={JSON.stringify(clipFiles(`${at(card.id)}-${clip}`))} muted playsinline loop={clip === 'loop'} preload="none" aria-hidden="true" tabindex="-1"></video>
           ))}
         </div>
       ))}
@@ -38,27 +36,13 @@ const columns = [
 </div>
 
 <script>
+  import { cancel, load, painted, release, startOrAsk } from '../scripts/clips';
   /* Side by side the four cards are one group: they wait until every clip can play, start together, and
      each lap of the loop is kept on the first card's clock. Stacked on a phone each card is its own group.
      Paused off screen and in a hidden tab. Reduced motion (or no video) leaves the posters. */
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const clip = (card: Element, name: string) => card.querySelector<HTMLVideoElement>(`[data-clip="${name}"]`)!;
-  const ready = (video: HTMLVideoElement) =>
-    new Promise<void>((resolve) => {
-      if (video.readyState >= 3) return resolve();
-      const done = () => resolve();
-      video.addEventListener('canplay', done, { once: true });
-      video.addEventListener('error', done, { once: true });
-      window.setTimeout(done, 6000);
-      video.preload = 'auto';
-      video.load();
-    });
-  const painted = (video: HTMLVideoElement) =>
-    new Promise<void>((resolve) => {
-      const done = () => resolve();
-      if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(done);
-      window.setTimeout(done, 400);
-    });
+  const GRACE = 900;
 
   // One beat for the whole bento: the first loop to start sets it, and a card that enters later (phones)
   // or comes back on screen waits, at rest, for the next one.
@@ -75,26 +59,66 @@ const columns = [
     let visible = false;
     const enters = cards.map((card) => clip(card, 'enter'));
     const loops = cards.map((card) => clip(card, 'loop'));
+    const starts = cards.map((card) => card.querySelector<HTMLImageElement>('.sarge__start')!);
+    const hideStarts = () => starts.forEach((img) => (img.hidden = true));
     const run = (videos: HTMLVideoElement[]) => Promise.all(
         videos.map((video) =>
           video.play().catch((error) => {
             // Playback refused (iOS Low Power Mode) or no source: show the finished card, not an empty one.
             if (error?.name === 'AbortError') return;
-            cards.forEach((card) => card.querySelector('picture > source')?.remove());
+            hideStarts();
           }),
         ),
       );
 
+    let late = false;
+    let grace = 0;
     async function start() {
       stage = 'loading';
-      await Promise.all([...enters, ...loops].map(ready));
+      watchGrace();
+      try {
+        await Promise.all(enters.map((video) => load(video)));
+      } catch {
+        if (!late) skip();
+        return;
+      }
+      if (late) return;
       stage = 'enter';
-      enters[0].addEventListener('ended', toLoop, { once: true });
+      if (!visible) {
+        starts.forEach((img) => {
+          img.src = img.dataset.src!;
+          img.decode().then(() => stage === 'enter' && enters[0].paused && (img.hidden = false)).catch(() => {});
+        });
+      }
+      const loopsReady = Promise.all(loops.map((video) => load(video, 1)));
+      enters[0].addEventListener('ended', () => loopsReady.then(toLoop, () => {}), { once: true });
       if (visible) begin();
+    }
+    // On screen and the entrances still haven't come: leave the finished cards up and fetch only the loops.
+    function watchGrace() {
+      window.clearTimeout(grace);
+      if (visible) grace = window.setTimeout(() => stage === 'loading' && !late && skip(), GRACE);
+    }
+    function skip() {
+      late = true;
+      enters.forEach(cancel);
+      Promise.all(loops.map((video) => load(video))).then(
+        () => {
+          loops.forEach((video) => video.classList.add('is-late'));
+          toLoop();
+        },
+        () => {},
+      );
     }
     async function begin() {
       await run(enters);
-      enters.forEach((video) => painted(video).then(() => !video.paused && video.classList.add('is-on')));
+      enters.forEach((video) =>
+        painted(video).then(() => {
+          if (video.paused) return;
+          video.classList.add('is-on');
+          hideStarts();
+        }),
+      );
     }
     async function toLoop() {
       stage = 'loop';
@@ -106,8 +130,7 @@ const columns = [
           video.classList.add('is-on');
           enters[i].classList.remove('is-on');
           // It won't play again: give its decoder back to the loops.
-          enters[i].querySelectorAll('source').forEach((source) => source.remove());
-          enters[i].load();
+          release(enters[i]);
         }),
       );
       // Kept together by speed, never by seeking: a few percent faster or slower can't be seen.
@@ -134,10 +157,11 @@ const columns = [
     };
     document.addEventListener('visibilitychange', sync);
     return {
-      load: () => stage === 'idle' && start(),
+      load: () => stage === 'idle' && startOrAsk(cards[0], start),
       show(next: boolean) {
         if (next === visible) return;
         visible = next;
+        if (stage === 'loading') watchGrace();
         sync();
       },
     };
@@ -152,7 +176,7 @@ const columns = [
       groups.forEach((members) => {
         const play = group(members);
         const seen = new Set<Element>();
-        const near = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && (near.disconnect(), play.load()), { rootMargin: '60% 0px' });
+        const near = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && (near.disconnect(), play.load()), { rootMargin: '100% 0px' });
         const view = new IntersectionObserver((entries) => {
           entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
           play.show(seen.size > 0);
@@ -196,6 +220,12 @@ const columns = [
   }
   .sarge__card video.is-on {
     opacity: 1;
+  }
+  .sarge__card video.is-late {
+    transition: opacity 320ms var(--motion-ease-fade);
+  }
+  .sarge__card img[hidden] {
+    display: none;
   }
   @media (max-width: 767px) {
     .sarge,

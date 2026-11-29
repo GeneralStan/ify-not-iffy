@@ -29,7 +29,7 @@ for r,row in enumerate(grid):
     for c,n in enumerate(row):
         im=icon if n=='Clutch' else cut[n]; im=im.resize((P*Z,P*Z),Image.LANCZOS).convert('RGBA')
         if n!='Clutch': im.putalpha(mask.resize((P*Z,P*Z),Image.LANCZOS))
-        scr.alpha_composite(im,(X[c]*Z,Y[r]*Z)); text(n,X[c]+P/2,Y[r]+P+38,34,510)
+        scr.alpha_composite(im,(X[c]*Z,Y[r]*Z)); text('Clutch Steps' if n=='Clutch' else n,X[c]+P/2,Y[r]+P+38,34,510)
 text('9:41',222,98,51,600,False)
 # 3. our own phone frame (src/lib/device.ts, sage, rendered at 3x), over the screen
 bz=Image.open(S+'r2/sage.png').convert('RGBA'); B=bz.crop((0,0,1350,H+69)).resize((1350*Z,(H+69)*Z),Image.LANCZOS)

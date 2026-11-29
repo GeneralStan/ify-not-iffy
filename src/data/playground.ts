@@ -120,7 +120,7 @@ export const pieces: Piece[] = [
     aspect: 1200 / 675,
     ownRow: true,
     edge: true,
-    clips: { name: 'real-plan', phone: true },
+    clips: { name: 'real-plan' },
   },
   {
     // Drop-off PIN (Figma 4405:50433), rendered frame by frame by playground-sims/dropoff-pin.
@@ -133,7 +133,6 @@ export const pieces: Piece[] = [
     hold: 2500,
     video: {
       src: '/playground/dropoff-pin.mp4',
-      webm: '/playground/dropoff-pin.webm',
       poster: '/playground/dropoff-pin-poster.webp',
     },
   },
@@ -146,7 +145,7 @@ export const pieces: Piece[] = [
     edge: true,
     live: 'godzilla', ownRowPhone: true,
   },
-  { title: 'Neuf', about: 'The Neuf mark, nine versions of a nine-pointed star, as a stop-frame animation.', categories: ['Illustration', 'Motion'], aspect: 604 / 344, edge: true, live: 'neuf', ownRowPhone: true },
+  { title: 'Neuf', about: 'The Neuf mark, nine versions of a nine-pointed star, as a stop-frame animation over the circles and lines they were drawn from.', categories: ['Illustration', 'Motion'], aspect: 604 / 344, edge: true, live: 'neuf', ownRowPhone: true },
   {
     title: 'Oma app',
     about: 'Three Oma screens in phones: the splash, a before and after, and a budget question.',

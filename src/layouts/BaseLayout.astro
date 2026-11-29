@@ -76,6 +76,35 @@ import geistSans from '../../node_modules/geist/dist/fonts/geist-sans/Geist-Vari
       })();
     </script>}
     <script is:inline>
+      // Dropped connections: a stylesheet or script that failed is asked for again (up to 6 times, sooner when
+      // the connection returns), and if the scripts still haven't come after 8 seconds, what they would have
+      // revealed is shown anyway. Must come before every file it watches.
+      (function () {
+        var tries = {};
+        addEventListener('error', function (e) {
+          var el = e.target, key = el && (el.href || el.src);
+          if (!key || (el.tagName !== 'LINK' && el.tagName !== 'SCRIPT') || key.indexOf(location.origin) !== 0) return;
+          var bare = key.split('#')[0].replace(/[?&]r=\d+/, ''), n = (tries[bare] = (tries[bare] || 0) + 1);
+          if (n > 6 || (el.tagName === 'LINK' && el.rel !== 'stylesheet')) return;
+          var done = false, again = function () {
+            if (done) return;
+            done = true;
+            removeEventListener('online', again);
+            var copy = document.createElement(el.tagName);
+            for (var i = 0; i < el.attributes.length; i++) copy.setAttribute(el.attributes[i].name, el.attributes[i].value);
+            // A script that failed is remembered as failed under its own address, so it needs another.
+            copy[el.tagName === 'LINK' ? 'href' : 'src'] = bare + (bare.indexOf('?') < 0 ? '?' : '&') + 'r=' + n;
+            el.parentNode.replaceChild(copy, el);
+          };
+          addEventListener('online', again);
+          setTimeout(again, Math.min(1000 * Math.pow(2, n - 1), 15000));
+        }, true);
+        setTimeout(function () {
+          if (!window.__ifyScripts) document.documentElement.classList.remove('reveal-ready', 'intro-wait');
+        }, 8000);
+      })();
+    </script>
+    <script is:inline>
       // Input modality: remember whether the last interaction was the keyboard, so scripts that move
       // focus (opening a menu, sheet or image) only put it on a control (with its ring) for keyboard
       // users. After a tap or click they focus the overlay itself instead: screen readers still land
@@ -106,10 +135,11 @@ import geistSans from '../../node_modules/geist/dist/fonts/geist-sans/Geist-Vari
           if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
           // Stop forcing the top as soon as the visitor scrolls on their own.
           var moved = false;
-          ['wheel', 'touchstart', 'keydown'].forEach(function (type) {
+          ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (type) {
             window.addEventListener(type, function () { moved = true; }, { once: true, passive: true });
           });
-          var top = function () { if (!moved) window.scrollTo(0, 0); };
+          // Nor once 3 seconds have passed: on a slow connection 'load' comes long after someone has started reading.
+          var top = function () { if (!moved && performance.now() < 3000) window.scrollTo(0, 0); };
           top();
           window.addEventListener('DOMContentLoaded', top, { once: true });
           window.addEventListener('load', function () {

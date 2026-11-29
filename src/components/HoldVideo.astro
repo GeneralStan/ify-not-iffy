@@ -2,17 +2,18 @@
 /** A phone screen's video that holds its first frame before it plays, every time it is reached: once most of it is on
     screen (60%) it waits `hold` ms, then plays from the start. Off screen it goes back to the start. Reduced motion, or
     playback refused: the poster, which is the first frame. */
-import { withBase } from '../lib/url';
-interface Props { src: string; webm: string; poster: string; hold: number }
-const { src, webm, poster, hold } = Astro.props;
+import Still from './Still.astro';
+import { clipFiles } from '../lib/media';
+interface Props { src: string; poster: string; hold: number }
+const { src, poster, hold } = Astro.props;
+const files = JSON.stringify(clipFiles(src.replace(/\.mp4$/, '')));
 ---
 
-<video data-hold-video={hold} poster={withBase(poster)} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1">
-  <source src={withBase(src)} type="video/mp4" />
-  <source src={withBase(webm)} type="video/webm" />
-</video>
+<Still src={poster} />
+<video class="clip" data-hold-video={hold} data-files={files} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
 
 <script>
+  import { load, painted, startOrAsk } from '../scripts/clips';
   function bind(video: HTMLVideoElement) {
     if (video.dataset.bound !== undefined) return;
     video.dataset.bound = '';
@@ -30,7 +31,7 @@ const { src, webm, poster, hold } = Astro.props;
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         state = 'playing';
-        video.play().catch(() => undefined);
+        video.play().then(() => painted(video)).then(() => !video.paused && video.classList.add('is-on')).catch(() => undefined);
       }, hold);
     };
     const leave = () => {
@@ -39,7 +40,9 @@ const { src, webm, poster, hold } = Astro.props;
       rewind();
     };
     let shown = 0; // how much of it (or of the screen, if that is smaller) shows: 0 to 1
+    let ready = false;
     const look = () => {
+      if (!ready) return;
       if (shown === 0) return leave();
       if (document.hidden) {
         window.clearTimeout(timer);
@@ -60,7 +63,8 @@ const { src, webm, poster, hold } = Astro.props;
       },
       { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
     ).observe(video);
-    new IntersectionObserver(([e], io) => e.isIntersecting && (io.disconnect(), (video.preload = 'auto')), { rootMargin: '80% 0px' }).observe(video);
+    const begin = () => load(video).then(() => ((ready = true), look()), () => {});
+    new IntersectionObserver(([e], io) => e.isIntersecting && (io.disconnect(), startOrAsk(video, begin)), { rootMargin: '100% 0px' }).observe(video);
     document.addEventListener('visibilitychange', look);
   }
   const all = () => document.querySelectorAll<HTMLVideoElement>('[data-hold-video]').forEach(bind);
