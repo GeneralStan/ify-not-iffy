@@ -1,11 +1,13 @@
 /**
- * Playground: the Sarge bento (Figma 4403:14442). Each card is an <img> of its vectors, which is also
- * what shows without JS or with reduced motion. Near the screen the same SVG is put inline and animated.
- * Entrances play once, cards 150ms apart; then only the actions loop, on periods that differ so they
- * drift out of step. Everything pauses off screen. Reference: the owner's "Bento Card animation.mov".
- * Every animation rests on the Figma drawing: nothing is drawn differently at the end.
+ * The Sarge bento's motion (Figma 4403:14442), rendered to video by render.mjs. Not shipped: parts inside
+ * an SVG can't be composited, so playing this live repaints whole cards and stutters.
+ *
+ * ENTER_MS: everything enters and rests. Then one LOOP_MS beat all four cards share: they act together and
+ * are back at rest, exactly the pose the entrance ends on, before it repeats.
+ * Reference: the owner's "Bento Card animation.mov".
  */
-const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+export const ENTER_MS = 3200;
+export const LOOP_MS = 8000;
 const ENTER = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const GLIDE = 'cubic-bezier(0.65, 0, 0.35, 1)';
 const POP = 'cubic-bezier(0.34, 1.4, 0.64, 1)';
@@ -22,7 +24,7 @@ interface Stage {
   /** Rises from behind a mask of its own box, as in the reference. */
   mask: (el: SVGGraphicsElement, delay: number, duration?: number) => void;
   /** Action: loops from `start` (after the entrance). */
-  loop: (el: SVGElement, frames: Frames, period: number, start: number, hidden?: boolean) => void;
+  loop: (el: SVGElement, frames: Frames, period?: number, start?: number, hidden?: boolean) => void;
 }
 
 function pivot(el: SVGElement, origin = 'center') {
@@ -35,7 +37,7 @@ const pop = (s: Stage, el: SVGElement, delay: number, turn = 0) => {
   s.enter(el, [{ transform: `scale(0) rotate(${turn}deg)` }, { transform: 'scale(1) rotate(0deg)' }], delay, 520, POP);
 };
 
-const cards: Record<string, (s: Stage) => void> = {
+export const cards: Record<string, (s: Stage) => void> = {
   expense(s) {
     s.mask(s.one('.chart'), 0, 800);
     s.all('.row').forEach((el, i) => s.mask(el, 260 + i * 80));
@@ -60,7 +62,8 @@ const cards: Record<string, (s: Stage) => void> = {
         { offset: 0.22 + shift, opacity: 1, transform: at(a) },
         { offset: 0.5 + shift, opacity: 1, transform: at(a), easing: GLIDE },
         { offset: 0.59 + shift, opacity: 1, transform: at(b) },
-        { offset: 0.93, opacity: 1, transform: at(b) },
+        { offset: 0.9, opacity: 1, transform: at(b) },
+        { offset: 0.97, opacity: 0, transform: at(b) },
         { offset: 1, opacity: 0, transform: at(b) },
       ], T, start, true);
       const label = g.querySelector<SVGGElement>('.label')!;
@@ -81,7 +84,7 @@ const cards: Record<string, (s: Stage) => void> = {
       const lit = (bar: number, on: number, off: number) =>
         s.loop(bars[bar], [{ offset: 0, fill: '#C2B5D8' }, { offset: on, fill: '#C2B5D8' }, { offset: on + 0.02, fill: '#FF8A0F' }, { offset: off, fill: '#FF8A0F' }, { offset: Math.min(off + 0.02, 1), fill: '#C2B5D8' }, { offset: 1, fill: '#C2B5D8' }], T, start);
       lit(barA, 0.21 + shift, 0.5 + shift);
-      lit(barB, 0.58 + shift, 0.94);
+      lit(barB, 0.58 + shift, 0.92);
     };
     cursor('blue', [22, -4], [0, 0], [-53.3, 42], 3, 2, 0);
     cursor('pink', [4, -24], [19, 2], [72, 26], 8, 9, 0.02);
@@ -154,7 +157,8 @@ const cards: Record<string, (s: Stage) => void> = {
         { offset: at + 0.15, opacity: 1, transform: to },
         { offset: at + 0.24, opacity: 1, transform: to, easing: GLIDE },
         { offset: at + 0.33, opacity: 1, transform: 'translate(0px, 0px)' },
-        { offset: 0.95, opacity: 1, transform: 'translate(0px, 0px)' },
+        { offset: 0.9, opacity: 1, transform: 'translate(0px, 0px)' },
+        { offset: 0.97, opacity: 0, transform: 'translate(0px, 0px)' },
         { offset: 1, opacity: 0, transform: 'translate(0px, 0px)' },
       ], T, start, true);
       const label = g.querySelector<SVGElement>('.label')!;
@@ -200,7 +204,7 @@ const cards: Record<string, (s: Stage) => void> = {
   },
 };
 
-function stage(svg: SVGSVGElement, offset: number) {
+export function stage(svg: SVGSVGElement, offset = 0) {
   const running: Animation[] = [];
   const s: Stage = {
     svg,
@@ -225,52 +229,11 @@ function stage(svg: SVGSVGElement, offset: number) {
       wrap.append(el);
       s.enter(el, [{ transform: `translateY(${box.height + 4}px)` }, { transform: 'none' }], delay, duration);
     },
-    loop(el, frames, period, start, hidden = false) {
-      // `hidden` parts (cursors, labels, the light) wait on their first frame; the rest must not, or
-      // that frame would override their entrance.
-      running.push(el.animate(frames, { delay: start + offset, duration: period, iterations: Infinity, fill: hidden ? 'backwards' : 'none' }));
+    loop(el, frames, _period, _start, hidden = false) {
+      // Parts that only exist during the action (cursors, labels, the light) wait on their first frame.
+      running.push(el.animate(frames, { delay: ENTER_MS, duration: LOOP_MS, iterations: Infinity, fill: hidden ? 'backwards' : 'none' }));
     },
   };
   return { s, running };
 }
 
-async function play(card: HTMLElement, offset: number) {
-  const image = card.querySelector('img');
-  if (!image || card.dataset.bound) return;
-  card.dataset.bound = '';
-  const text = await fetch(image.src).then((r) => (r.ok ? r.text() : Promise.reject(r.status))).catch(() => '');
-  if (!text) return;
-  const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement as unknown as SVGSVGElement;
-  if (svg.nodeName !== 'svg') return;
-  svg.setAttribute('aria-hidden', 'true');
-  image.replaceWith(svg);
-  const { s, running } = stage(svg, offset);
-  cards[card.dataset.sarge!]?.(s);
-  new IntersectionObserver((entries) => {
-    const on = entries[entries.length - 1].isIntersecting;
-    running.forEach((a) => (on ? a.playState === 'paused' && a.play() : a.playState === 'running' && a.pause()));
-  }).observe(card);
-}
-
-/** Side by side they enter together, 150ms apart; stacked on a phone, each when it arrives. */
-export function bindSarge() {
-  if (reduced.matches || !('IntersectionObserver' in window)) return;
-  document.querySelectorAll<HTMLElement>('[data-sarge]:not([data-watched])').forEach((card) => {
-    card.dataset.watched = '';
-    // Fetched a screen ahead, so the entrance starts on time.
-    const src = card.querySelector('img')?.src;
-    const near = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      near.disconnect();
-      if (src) fetch(src).catch(() => undefined);
-    }, { rootMargin: '100% 0px' });
-    near.observe(card);
-    const seen = new IntersectionObserver((entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return;
-      seen.disconnect();
-      const stacked = window.matchMedia('(max-width: 767px)').matches;
-      play(card, stacked ? 0 : Number(card.dataset.order) * 150);
-    }, { threshold: 0.25 });
-    seen.observe(card);
-  });
-}

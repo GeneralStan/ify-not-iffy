@@ -119,10 +119,19 @@
   border: 1px solid var(--ic-border);
   box-shadow: var(--ic-shadow-raised);
   pointer-events: auto;
+  touch-action: none;
   cursor: grab;
   outline: none;
   transition: box-shadow var(--ic-duration-fast) var(--ic-ease-standard),
     border-color var(--ic-duration-fast) var(--ic-ease-standard);
+}
+
+/* A finger's worth of target around the handle, whatever size it is drawn. */
+.handle::after {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: inherit;
 }
 
 .root[data-dragging] .handle {

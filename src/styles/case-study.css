@@ -437,18 +437,7 @@
   }
 }
 
-/* Phones. Framed screens sit in a 4:3 box (the slot default above); whole boxes exported from Figma
-   (components, notification panels, journey maps) keep their desktop shape so they scale as one
-   picture instead of floating in an empty box. */
-@media (max-width: 767px) {
-  .case-visual--wide .study-media.study-media--slot.study-media--image:not(.study-media--framed) {
-    aspect-ratio: 1024 / 400;
-  }
-
-  .case-pair .study-media.study-media--slot.study-media--image:not(.study-media--framed) {
-    aspect-ratio: 502 / 400;
-  }
-}
+/* Phones: see the rule after the demo boxes (every frame is the demo videos' shape). */
 
 /* Playground demo recordings: the whole browser window (944 wide, its 3% top bar over the 16:10
    clip) with 40 around it, so 1024 x 700, at every width. The compare keeps the Figma box's
@@ -462,6 +451,45 @@
   aspect-ratio: 1024 / 400;
 }
 
+/* Phones: every frame takes the demo videos' shape (1024 x 700), so nothing is a thin strip, and what
+   is inside is laid out again for it (StudyMedia `mobile`, phone layers, `stack`). Four phones or two
+   stacked boards take a taller frame (--phone-shape). Before / after pairs stack at 502 x 400. */
+@media (max-width: 767px) {
+  .case-visual .study-media.study-media--slot,
+  .case-visual .study-media.study-media--slot.study-media--compare,
+  .case-visual .study-media.study-media--slot:has(.study-media__stage) {
+    aspect-ratio: var(--phone-shape, 1024 / 700);
+  }
+
+  /* A whole export with no phone layout of its own (the Coming Soon pages' stand-ins) keeps its shape
+     rather than floating in a taller box. */
+  .case-visual .study-media.study-media--slot.study-media--image:not(.study-media--framed, .study-media--phone-shape) {
+    aspect-ratio: 1024 / 400;
+  }
+
+  .case-pair .study-media.study-media--slot.study-media--slot,
+  .case-pair .study-media.study-media--slot.study-media--image:not(.study-media--framed, .study-media--phone-shape) {
+    aspect-ratio: 502 / 400;
+  }
+
+  .study-media--slot picture:has(> img:not(.study-media__still)) {
+    max-height: 100%;
+  }
+
+  .study-media--stack .study-media__framebox {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .study-media--stack .study-media__framebox > .browser-frame {
+    position: relative;
+    inset: auto !important;
+  }
+}
+
 /* Every image box (hero and slots): radius 8 and the 1px Alpha/Border/Outline (#E3E3E3 at 40%). */
 .case-hero__media .study-media.study-media--hero,
 .case-visual .study-media.study-media--slot {
@@ -472,6 +500,10 @@
 /* An image in the hero or a slot is a whole composed box exported from Figma (screens arranged on
    Stone/100 with their shadows), so it fills the box at its own shape; any spare room is the same
    Stone/100 as the box. */
+.study-media > picture {
+  display: contents;
+}
+
 .case-hero__media .study-media.study-media--hero.study-media--image img:not(.study-media__still),
 .case-visual .study-media.study-media--slot.study-media--image img:not(.study-media__still) {
   width: 100%;
@@ -1151,7 +1183,7 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
 .case-said__text {
   margin: 0;
   color: var(--color-stone-900);
-  text-wrap: pretty;
+  text-wrap: wrap; /* not pretty: it breaks early and leaves the card's right side empty on phones */
 }
 
 .case-said__by {

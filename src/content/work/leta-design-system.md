@@ -34,6 +34,7 @@ overview:
   visuals:
     - kind: image
       src: /work/leta-design-system/overview.webp
+      mobile: { src: /work/leta-design-system/overview-phone.webp, box: [1024, 1400], overlay: { src: /work/leta-design-system/order-map.webp, still: /work/leta-design-system/order-map-still.webp, x: 4.297, y: 55.571, w: 91.406, ratio: 1 } }
       alt: A date and time picker, driver sort options and a Trip started card beside the live order map.
       # The map is the Login page's looping order map (LETA SignInMapPicture), placed as in Figma
       # 4192:24739: 488 square at 45, 32 in the 1024 x 400 box, cropped at the bottom.
@@ -61,6 +62,7 @@ problem:
   visuals:
     - kind: image
       src: /work/leta-design-system/journey.webp
+      mobile: { src: /work/leta-design-system/journey-phone.webp, box: [1024, 1400] }
       alt: Two user journey maps, for routine monitoring of orders and drivers and for handling order delays.
       caption: User Journey Mapping
 sections:
@@ -71,6 +73,7 @@ sections:
         visuals:
           - kind: image
             src: /work/leta-design-system/components.webp
+            mobile: { src: /work/leta-design-system/components-phone.webp, box: [1024, 700] }
             alt: Leta components - colour palette, input fields, buttons, checkboxes and radios, badges, segment control, loaders, logos, illustrations and search.
             caption: Over a 100 components shipped
           - kind: compare
@@ -81,6 +84,7 @@ sections:
         visuals:
           - kind: image
             src: /work/leta-design-system/claude-figma.webp
+            mobile: { src: /work/leta-design-system/claude-figma-phone.webp, box: [1024, 980] }
             alt: Building the playground from the Figma library with Claude Code.
   - title: Acting on delays
     steps:
@@ -96,6 +100,7 @@ sections:
             caption: Identifying delayed orders
           - kind: image
             src: /work/leta-design-system/shot-time-targets-1.webp
+            stack: true
             frames:
               - { src: /work/leta-design-system/shot-time-targets-1.webp, x: 40, y: 61, w: 456 }
               - { src: /work/leta-design-system/shot-time-targets-2.webp, x: 528, y: 61, w: 456 }
@@ -112,6 +117,7 @@ sections:
             alt: Opening the notifications panel, filtering it to unread, and showing a grouped delay alert's orders in the Deliveries table.
           - kind: image
             src: /work/leta-design-system/notification-types.webp
+            mobile: { src: /work/leta-design-system/notification-types-phone.webp, box: [1024, 1400] }
             alt: Four versions of the notifications panel, with a leading icon for each event type.
             caption: "Leading icons identify notification event types. A dropdown replaced the toggle to support three filters: all, read, and unread"
       - title: Visualizing events & broadcast logs
@@ -142,6 +148,7 @@ sections:
             alt: Opening a trip with several orders from the table and expanding its map.
           - kind: image
             src: /work/leta-design-system/trip-progress.webp
+            mobile: { src: /work/leta-design-system/trip-progress-phone.webp, box: [1024, 1400] }
             alt: Three trip drawers showing trip progress.
             caption: Trips can contain up to 50 orders, making a segmented progress bar too crowded. A continuous bar was also dropped because adding orders could decrease the progress shown.
       - title: Improved search & filtering

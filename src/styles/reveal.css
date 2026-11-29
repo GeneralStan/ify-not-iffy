@@ -232,6 +232,7 @@
 .reveal-ready [data-media-reveal]:not(.is-in) :is(
     .study-media__framebox > .browser-frame,
     .study-media > img:not(.study-media__still),
+    .study-media > picture > img,
     .study-media > video,
     .study-media > .study-media__stage:not(.study-media__stage--phones),
     .study-media > astro-island,
@@ -244,6 +245,7 @@
 .reveal-ready [data-media-reveal].is-in :is(
     .study-media__framebox > .browser-frame,
     .study-media > img:not(.study-media__still),
+    .study-media > picture > img,
     .study-media > video,
     .study-media > .study-media__stage:not(.study-media__stage--phones),
     .study-media > astro-island,

@@ -1,0 +1,57 @@
+---
+/** A phone (src/lib/device.ts) around whatever is slotted into its 402 x 874 screen. Fills its height. */
+import { deviceSvg, type Finish } from '../lib/device';
+interface Props { finish: Finish; class?: string }
+const { finish, class: className } = Astro.props;
+const id = `${finish}-${Math.random().toString(36).slice(2, 7)}`;
+---
+<span class:list={['device', className]}>
+  <span class="device__screen"><slot /></span>
+  <span class="device__frame" aria-hidden="true" set:html={deviceSvg(finish, id)} />
+</span>
+
+<style is:global>
+  .device {
+    position: relative;
+    display: block;
+    height: 100%;
+    aspect-ratio: 450 / 920;
+    /* The shadow is the body's own shape, so there is no box around it. */
+    filter: drop-shadow(0 8px 14px rgb(16 24 40 / 0.12));
+  }
+  .device__screen {
+    position: absolute;
+    left: 5.333%;
+    top: 2.5%;
+    width: 89.333%;
+    height: 95%;
+    /* A hair past the frame's opening, so no light shows between them. */
+    border-radius: 14.4% / 6.64%;
+    overflow: hidden;
+    background: #fafafa;
+  }
+  .device__screen > *,
+  .device__screen .study-media,
+  .device__screen video,
+  .device__screen img {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: cover;
+    border-radius: 0 !important;
+    border: 0 !important;
+    transform: none !important;
+  }
+  .device__frame,
+  .device__frame svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+</style>

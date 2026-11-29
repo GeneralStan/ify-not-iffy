@@ -1,6 +1,8 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import StudyMedia from '../../components/StudyMedia.astro';
+import { withBase } from '../../lib/url';
+import Device from '../../components/Device.astro';
 import SargeBento from '../../components/SargeBento.astro';
 import { categories, layoutRows, pieces, playgroundHead, rowPattern } from '../../data/playground';
 import badgeGold from '../../assets/playground/badges/badge-gold.svg?raw';
@@ -88,7 +90,20 @@ const grouped = rows.map((row) => {
                       </span>
                     )}
                     {piece.image && <img src={piece.image.src} alt="" loading="lazy" decoding="async" draggable="false" />}
-                    {piece.video && (
+                    {piece.still && (
+                      <picture>
+                        <source media="(max-width: 767px)" srcset={withBase(piece.still.phone)} />
+                        <img src={withBase(piece.still.src)} alt="" loading="lazy" decoding="async" draggable="false" />
+                      </picture>
+                    )}
+                    {piece.video && piece.device && (
+                      <span class="play-device" style={`--fit: ${piece.device.fit ?? 1};`}>
+                        <Device finish={piece.device.finish}>
+                          <StudyMedia kind="video" frame="card" src={piece.video.src} webm={piece.video.webm} poster={piece.video.poster} />
+                        </Device>
+                      </span>
+                    )}
+                    {piece.video && !piece.device && (
                       <StudyMedia
                         kind="video"
                         frame="card"

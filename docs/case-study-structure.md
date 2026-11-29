@@ -111,6 +111,13 @@ How new frames move, so each one can be built without asking. Values and engine:
 - Compare every box with its flat Figma export before shipping it.
 - Anything that moves inside a phone is part of that phone's layer, so it travels with it: `overlay` (the broadcast pulse) and `dots`.
 
+### Phone frames
+
+- Under 768px every frame is the demo videos' shape (1024 x 700), never the desktop strip. What is inside is **enlarged and laid out again**, not shrunk: `full` on each phone layer, `mobile` on a board.
+- Two phones: large, cropped at the bottom. Three: whole, across. Four, or two boards: two rows in a frame of twice the height.
+- `stack: true` puts framed screens one above the other at their own width, 16 apart.
+- Nothing inside may scroll the page while it is being dragged (the light/dark handle).
+
 ### Loading text
 
 A heading ending in "..." on a searching or loading screen gets `dots`: the three dots load in one by one, hold, then clear (1.5s loop, 200ms apart).

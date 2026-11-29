@@ -163,6 +163,22 @@
   background: transparent;
 }
 
+/* A phone drawn around a screen video. */
+.play-tile__preview:has(> .play-device) {
+  overflow: visible;
+}
+
+.play-device {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.play-device > .device {
+  height: calc(var(--fit) * 100%);
+}
+
 /* Edge to edge (Real Plan, frame K): no padding, the media covers the tile. */
 .play-tile--edge {
   padding: 0;
@@ -192,6 +208,10 @@
 
 .play-row--full:has(> .play-tile--sarge) {
   aspect-ratio: auto;
+}
+
+.play-tile--edge picture {
+  display: contents;
 }
 
 @media (max-width: 767px) {

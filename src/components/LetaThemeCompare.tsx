@@ -42,6 +42,27 @@ const SLOTS = {
   dialog: { x: 620, y: 18, w: 328 },
 } as const;
 
+/** Phones: the frame is 1024 x 700, with the same pieces in two columns. */
+const PHONE_H = 700;
+const PHONE_SLOTS = {
+  menu: { x: 44, y: 106, w: 360 },
+  tooltip: { x: 444, y: 20, w: 290 },
+  driver: { x: 444, y: 178, w: 480 },
+  dialog: { x: 444, y: 482, w: 536 },
+} as const;
+
+function usePhone() {
+  const [phone, setPhone] = React.useState(false);
+  React.useEffect(() => {
+    const query = window.matchMedia('(max-width: 767px)');
+    const read = () => setPhone(query.matches);
+    read();
+    query.addEventListener('change', read);
+    return () => query.removeEventListener('change', read);
+  }, []);
+  return phone;
+}
+
 /** Places a component at its natural size and scales it to the slot width. */
 function Fit({ slot, children }: { slot: { x: number; y: number; w: number }; children: React.ReactNode }) {
   const inner = React.useRef<HTMLDivElement>(null);
@@ -278,7 +299,7 @@ function RescheduleDialog() {
 }
 
 /** One full scene in one theme, at the Figma box size. */
-function Scene({ theme }: { theme: 'light' | 'dark' }) {
+function Scene({ theme, phone }: { theme: 'light' | 'dark'; phone: boolean }) {
   return (
     <div
       data-theme={theme}
@@ -288,7 +309,7 @@ function Scene({ theme }: { theme: 'light' | 'dark' }) {
         position: 'absolute',
         inset: 0,
         width: W,
-        height: H,
+        height: phone ? PHONE_H : H,
         // BG default: white in light mode, black in dark mode.
         background: 'var(--surface-neutral-bg-default)',
         fontFamily: 'var(--inter-family)',
@@ -296,16 +317,16 @@ function Scene({ theme }: { theme: 'light' | 'dark' }) {
         overflow: 'hidden',
       }}
     >
-      <Fit slot={SLOTS.menu}>
+      <Fit slot={phone ? PHONE_SLOTS.menu : SLOTS.menu}>
         <RowMenu />
       </Fit>
-      <Fit slot={SLOTS.tooltip}>
+      <Fit slot={phone ? PHONE_SLOTS.tooltip : SLOTS.tooltip}>
         <DelayedTip />
       </Fit>
-      <Fit slot={SLOTS.driver}>
+      <Fit slot={phone ? PHONE_SLOTS.driver : SLOTS.driver}>
         <DriverCard />
       </Fit>
-      <Fit slot={SLOTS.dialog}>
+      <Fit slot={phone ? PHONE_SLOTS.dialog : SLOTS.dialog}>
         <RescheduleDialog />
       </Fit>
     </div>
@@ -313,7 +334,7 @@ function Scene({ theme }: { theme: 'light' | 'dark' }) {
 }
 
 /** Scales the 1024 x 400 scene to the width it is given. */
-function Scaled({ children }: { children: React.ReactNode }) {
+function Scaled({ height, children }: { height: number; children: React.ReactNode }) {
   const box = React.useRef<HTMLDivElement>(null);
   const [scale, setScale] = React.useState(1);
   React.useLayoutEffect(() => {
@@ -327,7 +348,7 @@ function Scaled({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <div ref={box} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', top: 0, left: 0, width: W, height: H, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+      <div style={{ position: 'absolute', top: 0, left: 0, width: W, height, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
         {children}
       </div>
     </div>
@@ -335,21 +356,23 @@ function Scaled({ children }: { children: React.ReactNode }) {
 }
 
 export default function LetaThemeCompare() {
+  const phone = usePhone();
+  const height = phone ? PHONE_H : H;
   return (
     <ImageCompare
       before={
-        <Scaled>
-          <Scene theme="light" />
+        <Scaled height={height}>
+          <Scene theme="light" phone={phone} />
         </Scaled>
       }
       after={
-        <Scaled>
-          <Scene theme="dark" />
+        <Scaled height={height}>
+          <Scene theme="dark" phone={phone} />
         </Scaled>
       }
       labels={['Light', 'Dark']}
       label="Leta components, light and dark mode"
-      aspectRatio={`${W} / ${H}`}
+      aspectRatio={`${W} / ${height}`}
       className="leta-theme-compare"
     />
   );

@@ -1,8 +1,8 @@
 # Face scan (Playground piece)
 
-The "Start face scan" onboarding screen in an iPhone 17 (Lavender) frame, baked into
-`public/playground/face-scan.{mp4,webm}` + `face-scan-poster.webp` (960x1232, 24 fps, 4 s seamless loop,
-background #F6F6F1 to match the Playground tile).
+The "Start face scan" onboarding screen, 24 fps, 4 s seamless loop. The site ships the screen alone (498 x 1082,
+cropped from this render: x 231, y 74) and draws its own phone around it (`src/components/Device.astro`), so no Apple
+artwork is shipped. `render.py` still bakes a bezel you supply into the clip; crop its output the same way.
 
 ```sh
 python3 render.py <screen.mp4> <Apple-iPhone-17-Lavender.png> <out-dir>

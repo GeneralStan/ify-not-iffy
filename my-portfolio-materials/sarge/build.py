@@ -1,5 +1,5 @@
-"""Figma "Sarge Landing Page" Features (4403:14442) -> public/playground/sarge/*.svg, ready to animate.
-Roles are classes; the motion is src/scripts/sarge-bento.ts. Run from the repo root."""
+"""Figma "Sarge Landing Page" Features (4403:14442) -> playground-sims/sarge/svg/*.svg, ready to animate.
+Roles are classes; the motion is playground-sims/sarge/timeline.ts. Run from the repo root."""
 import re,json,copy,os
 import xml.etree.ElementTree as E
 N='http://www.w3.org/2000/svg'; E.register_namespace('',N); E.register_namespace('xlink','http://www.w3.org/1999/xlink')
@@ -50,7 +50,7 @@ def save(r,k):
         for a in [a for a in e.attrib if a.startswith('data-figma') or a=='shape-rendering']: del e.attrib[a]
     s=E.tostring(r,encoding='unicode'); s=re.sub(r'(id="|url\(#)',lambda m:m[1]+f'sg-{k}-',s); s=re.sub(r'>\s+<','><',s)
     s=re.sub(r'\d+\.\d{3,}',lambda m:f'{float(m[0]):.2f}'.rstrip('0').rstrip('.'),s) if k!='x' else s
-    open(f'public/playground/sarge/{k}.svg','w').write(s); print(k,len(s)//1024,'KB')
+    open(f'playground-sims/sarge/svg/{k}.svg','w').write(s); print(k,len(s)//1024,'KB')
 
 # ---- Expense Tracking
 r,pm,f=load('expense'); glow(r,pm,f)

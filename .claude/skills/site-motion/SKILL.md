@@ -76,6 +76,10 @@ Ported from the Nnamdi site's `<Reveal>` to vanilla: `src/scripts/reveal.ts` + `
 
 Phone layers, loading dots, finding icons and the Previous / Next slide: the conventions are in `docs/case-study-structure.md` ("Motion conventions"). Read it before adding a frame.
 
+## Detailed illustrations: render, don't animate live
+
+Parts inside a large inline SVG can't be composited: every frame repaints the whole picture, filters included, and it stutters on phones (the first Sarge bento). Keep the timeline as a render source and ship video (`playground-sims/sarge`, `playground-sims/dropoff-pin`): a pure function of time, one screenshot per frame, 60fps, 3x. An `enter` clip and a `loop` clip that starts on its last frame. A rAF counter says nothing about painted frames; check in Safari.
+
 ## Hero hedges on scroll
 
 `HedgeRow.astro`: when less than half the row is left below the nav's blur band, the hero hedges snap out (`hedge-unpop`, 440ms: a lift to 108%, then 0). Scrolling back up past 60% they pop in again with `hedge-pop`. Hero only; the footer pops once. Measure on the row: the `[data-hedges]` container has no height.

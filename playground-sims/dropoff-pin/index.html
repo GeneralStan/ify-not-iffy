@@ -1,0 +1,59 @@
+<!doctype html><meta charset="utf-8">
+<!-- Drop-off PIN (Figma 4405:50433): one screen, laid out from the four frames' own measurements, with the
+     parts exported from Figma at 4x. pose(t) is a pure function of time, so render.mjs is frame-exact. -->
+<style>
+*{box-sizing:border-box;margin:0}body{width:402px;height:874px;background:#f1f1f4;overflow:hidden}
+#phone{position:absolute;inset:0;--f:calc(1/3)}
+#screen{position:absolute;inset:0;overflow:hidden;background:#f1f1f4}
+#app{position:absolute;left:0;top:0;width:375px;height:815.3px;transform-origin:0 0;scale:1.073}
+#app *{position:absolute}img{display:block}
+#top{left:0;top:0;width:375px;background:#fcfcfc;overflow:hidden}
+#view{left:0;width:375px;background:#fcfcfc;overflow:hidden}
+#dim{inset:0;background:#0a0a0a;opacity:0}
+#sheet{left:0;width:375px;height:400px;border-radius:20px 20px 0 0;box-shadow:0 -4px 4px rgba(0,0,0,.1);overflow:hidden;background:#fcfcfc}
+#touch{width:40px;height:40px;margin:-20px;border-radius:50%;background:rgba(46,18,89,.26);border:1.5px solid rgba(255,255,255,.75)}
+</style>
+<div id="phone"><div id="screen"><div id="app">
+ <div id="view"><div id="body" style="left:16px;width:343px">
+  <img src="assets/stage.png" style="top:0;width:343px;height:130px"><img id="pin" src="assets/pin.png" style="top:154px;width:343px;height:106px">
+  <div style="top:284px;width:343px;height:1px;background:#ededed"></div>
+  <img id="aOn" src="assets/tabA.png" style="top:308px;width:100px"><img id="aOff" src="assets/tabAoff.png" style="top:308px;width:100px">
+  <img id="dOff" src="assets/tabDoff.png" style="left:108px;top:308px;width:100px"><img id="dOn" src="assets/tabD.png" style="left:108px;top:308px;width:100px">
+  <img id="timeline" src="assets/timeline.png" style="top:360px;width:343px"><img id="details" src="assets/details.png" style="top:360px;width:343px">
+ </div></div>
+ <div id="top"><img src="assets/x.png" style="left:16px;top:78px;width:40px"><img src="assets/dots.png" style="left:319px;top:78px;width:40px"><img id="car" src="assets/car.png"><img src="assets/name.png" style="left:16px;top:138px;width:184px"><img id="services" src="assets/services.png" style="left:16px;width:183px"><img id="banner" src="assets/banner.png" style="left:16px;width:343px"></div>
+ <img src="assets/status.png" style="left:0;top:0;width:375px"><img src="assets/footer.png" style="left:0;top:791.3px;width:375px">
+ <div id="dim"></div>
+ <div id="sheet"><img src="assets/sheet.png" style="width:375px;height:400px"><div style="left:125px;top:176px;width:125px;height:44px;background:#fcfcfc"></div><img id="copy" src="assets/copy.png" style="left:131px;top:180px;width:113px;height:36px"></div>
+ <img id="toast" src="assets/toast.png" style="left:16px;width:343px"><div id="touch"></div>
+</div></div></div>
+<script>
+const H=815.3,$=i=>document.getElementById(i),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,k)=>a+(b-a)*k;
+const bez=(x1,y1,x2,y2)=>x=>{if(x<=0)return 0;if(x>=1)return 1;let a=0,b=1,t=x;for(let i=0;i<26;i++){t=(a+b)/2;3*(1-t)*(1-t)*t*x1+3*(1-t)*t*t*x2+t*t*t<x?a=t:b=t}return 3*(1-t)*(1-t)*t*y1+3*(1-t)*t*t*y2+t*t*t};
+const drag=bez(.45,.05,.75,.75),coast=bez(.12,.62,.18,1),soft=bez(.33,0,.2,1),sheetE=bez(.32,.72,0,1),rise=bez(.3,.2,.12,1),fall=bez(.4,0,.3,1);
+// [start, end, value, ease]: scroll, in px of finger travel
+const SCROLL=[[0,900,0],[900,1260,150,drag],[1260,2150,285,coast],[2450,2760,392,drag],[2760,3060,432,coast],[3060,3460,417,soft],[3900,4230,320,drag],[4230,5000,250,coast],[6100,6400,335,drag],[6400,6700,376,coast],[6700,7080,363,soft],[7500,7880,200,drag],[7880,8900,60,coast],[14250,14520,14,drag],[14520,14760,-12,coast],[14760,15150,0,soft]];
+const track=(K,t)=>{let v=K[0][2];for(const[a,b,to,e]of K){if(t<=a)return v;if(t<b)return lerp(v,to,e?e(clamp((t-a)/(b-a))):0);v=to}return v};
+const TAPS=[[5300,174,490],[9300,187,563],[10800,187.5,H-400+198],[13050,187,250],[13600,66,664]];
+const SWIPES=[[900,1260,640,490],[2450,2760,640,533],[3900,4230,520,617],[6100,6400,640,555],[7500,7880,470,633],[14250,14520,560,606]];
+window.DURATION=15800;
+window.pose=t=>{
+ const s=track(SCROLL,t),m=clamp(s/60),pull=Math.min(0,s);
+ const T=392-60*m-pull; $('top').style.height=T+'px'; $('view').style.top=T+8+'px'; $('view').style.height=H-24-T-8+'px';
+ $('body').style.transform=`translateY(${16-Math.max(0,s-60)}px)`;
+ Object.assign($('car').style,{left:lerp(195,246,m)+'px',top:lerp(138,162,m)-pull*.5+'px',width:lerp(281,113,m)+'px',height:lerp(180,72,m)+'px'});
+ $('services').style.top=lerp(302,242,m)-pull+'px'; $('banner').style.top=lerp(334,274,m)-pull+'px';
+ const d=soft(clamp((t-5400)/300))-soft(clamp((t-13700)/300));
+ $('aOn').style.opacity=1-d;$('aOff').style.opacity=d;$('dOn').style.opacity=d;$('dOff').style.opacity=1-d;
+ $('timeline').style.opacity=clamp(1-d*2);$('timeline').style.transform=`translateX(${-24*d}px)`;$('details').style.opacity=clamp(d*2-1);$('details').style.transform=`translateX(${24*(1-d)}px)`;
+ const press=(a,k)=>{const x=t-a;return x<0||x>340?1:1-k*Math.sin(Math.PI*clamp(x/340))};
+ $('pin').style.transform=`scale(${press(9300,.025)})`;$('copy').style.transform=`scale(${press(10800,.07)})`;
+ const o=rise(clamp((t-9450)/640))-fall(clamp((t-13120)/440)); $('sheet').style.top=H-400*o+(o<=0?20:0)+'px';$('dim').style.opacity=.45*o;
+ const q=sheetE(clamp((t-10960)/480))-soft(clamp((t-12550)/320)); $('toast').style.top=lerp(-60,66,q)+'px';
+ let x=0,y=0,op=0,sc=1;
+ for(const[a,X,Y]of TAPS)if(t>a-260&&t<a+420){x=X;y=Y;op=t<a?soft((t-a+260)/260):1-soft(clamp((t-a-140)/280));sc=lerp(1.25,1,soft(clamp((t-a+260)/260)))*(t>a?1-.16*Math.sin(Math.PI*clamp((t-a)/260)):1)}
+ for(const[a,b,y0,y1]of SWIPES)if(t>a-220&&t<b+260){x=250;y=lerp(y0,y1,drag(clamp((t-a)/(b-a))));op=t<a?soft((t-a+220)/220):t<b?1:1-soft((t-b)/260);sc=1}
+ Object.assign($('touch').style,{left:x+'px',top:y+'px',opacity:op,transform:`scale(${sc})`});
+};
+pose(0);
+</script>

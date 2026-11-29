@@ -14,6 +14,7 @@
  * preview) so it sits in the tile uncropped.
  */
 import type { ImageMetadata } from 'astro';
+import type { Finish } from '../lib/device';
 
 export const playgroundHead = {
   title: 'Built in my spare time',
@@ -38,6 +39,10 @@ export interface Piece {
   aspect: number;
   image?: ImageMetadata;
   video?: { src: string; webm: string; poster: string };
+  /** A picture in public/, with its own crop for phones. */
+  still?: { src: string; phone: string };
+  /** The video is a phone screen (402 x 874): the page draws the phone around it, `fit` of the preview's height. */
+  device?: { finish: Finish; fit?: number };
   /** The media has no background of its own (an alpha video), so it sits straight on the tile. */
   transparent?: boolean;
   /** A stand-in until the real piece is added (an empty tile with its name). */
@@ -59,13 +64,12 @@ const SCREEN = 16 / 10;
 export const pieces: Piece[] = [
   {
     // Face scan: the "Start face scan" onboarding screen (wrinkle, acne and oily-skin nodes pinned to a
-    // smiling, winking face) baked into an iPhone 17 Lavender bezel on the tile colour (#F6F6F1), the
-    // same canvas shape as LETA Express (960x1232 is 640x822 at 1.5x). H.264 MP4 + VP9 WebM, 4 s loop,
-    // rendered by playground-sims/face-scan/render.py. The bezel is Apple's: see playground-sims/face-scan/README.md.
+    // smiling, winking face), 4 s loop. The screen alone, cropped from playground-sims/face-scan's render.
     title: 'Face scan',
     categories: ['Motion', 'Product'],
     aspect: 960 / 1232,
     transparent: true,
+    device: { finish: 'lavender', fit: 0.925 },
     video: {
       src: '/playground/face-scan.mp4',
       webm: '/playground/face-scan.webm',
@@ -73,7 +77,15 @@ export const pieces: Piece[] = [
     },
   },
   { title: 'Medal badges', categories: ['Motion', 'Illustration'], aspect: 1, badges: true },
-  { title: '3D piece', categories: ['3D'], aspect: 1, placeholder: true },
+  {
+    // Clutch app icon (owner's Icon Composer artwork) on a Home Screen, in our own phone frame, cropped to
+    // its corner. playground-sims/clutch-icon. The phone crop is framed for its taller tile.
+    title: 'Clutch app icon',
+    categories: ['Product', 'Illustration'],
+    aspect: 604 / 520,
+    edge: true,
+    still: { src: '/playground/clutch-icon.webp', phone: '/playground/clutch-icon-phone.webp' },
+  },
   {
     // LETA Express home entrance, recorded from playground-sims/leta-express with no background:
     // VP9-alpha WebM and HEVC-alpha MP4, 640x822 (record.mjs --bg transparent).
@@ -101,7 +113,19 @@ export const pieces: Piece[] = [
     },
   },
   { title: 'Sarge feature bento', categories: ['Motion', 'Product'], aspect: 1240 / 929, ownRow: true, sarge: true },
-  { title: 'Motion piece', categories: ['Motion'], aspect: PHONE, placeholder: true },
+  {
+    // Drop-off PIN (Figma 4405:50433), rendered frame by frame by playground-sims/dropoff-pin.
+    title: 'Drop-off PIN',
+    categories: ['Motion', 'Product'],
+    aspect: 1 / 2,
+    transparent: true,
+    device: { finish: 'mist', fit: 0.98 },
+    video: {
+      src: '/playground/dropoff-pin.mp4',
+      webm: '/playground/dropoff-pin.webm',
+      poster: '/playground/dropoff-pin-poster.webp',
+    },
+  },
   { title: 'Product piece', categories: ['Product'], aspect: PHONE, placeholder: true },
   { title: '3D piece', categories: ['3D'], aspect: SCREEN, placeholder: true },
   { title: 'Illustration', categories: ['Illustration'], aspect: SCREEN, placeholder: true },

@@ -43,12 +43,16 @@ interface Props {
   frames?: FrameShot[];
   /** The Figma box the frames are placed in, [width, height]. */
   box?: [number, number];
+  mobile?: { src: string; box: [number, number]; overlay?: Overlay };
+  stack?: boolean;
+  note?: { src: string; x: number; y: number; w: number };
   /** Phone mockups as separate layers over the box background (src), each entering on its own. */
   phones?: Phone[];
 }
 
 interface Phone {
   src: string;
+  full?: { src: string; x: number; y: number; w: number; h: number; clip: number };
   x: number;
   y: number;
   w: number;
@@ -58,7 +62,11 @@ interface Phone {
   dots?: { vb: [number, number]; cover: [number, number, number, number]; cx: [number, number, number]; cy: number; r: number };
 }
 
-const { kind, frame, src, webm, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones } = Astro.props;
+const { kind, frame, src, webm, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones, mobile, stack, note } = Astro.props;
+// Phones: every frame is the demo videos' shape (1024 x 700); four phones in two rows take twice that.
+const PHONE = '(max-width: 767px)';
+const tall = phones?.length === 4 ? 1400 : 700;
+const frameShape = mobile ? mobile.box : phones?.length ? [1024, tall] : undefined;
 // Phone layers sit in the 1024 x 400 Figma box: positions as percentages of it.
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 
@@ -76,7 +84,7 @@ const mediaWebm = webm ? withBase(webm) : undefined;
 const mediaPoster = poster ? withBase(poster) : undefined;
 ---
 
-<div class:list={['study-media', `study-media--${frame}`, `study-media--${kind}`, screen && 'study-media--screen', demo && 'study-media--demo', framed && 'study-media--framed']} data-skeleton={kind === 'placeholder' ? undefined : ''} data-media-reveal={kind === 'placeholder' ? undefined : ''}>
+<div class:list={['study-media', `study-media--${frame}`, `study-media--${kind}`, screen && 'study-media--screen', demo && 'study-media--demo', framed && 'study-media--framed', stack && 'study-media--stack', frameShape && 'study-media--phone-shape']} style={frameShape ? `--phone-shape: ${frameShape[0]} / ${frameShape[1]};` : undefined} data-skeleton={kind === 'placeholder' ? undefined : ''} data-media-reveal={kind === 'placeholder' ? undefined : ''}>
   {
     kind === 'placeholder' && (
       <p class="study-media__label text-meta">{label}</p>
@@ -101,20 +109,28 @@ const mediaPoster = poster ? withBase(poster) : undefined;
   }
   {
     kind === 'image' && mediaSrc && !overlay && !frames?.length && !phones?.length && (
-      <img src={mediaSrc} alt={alt} />
+      <picture>
+        {mobile && <source media={PHONE} srcset={withBase(mobile.src)} />}
+        <img src={mediaSrc} alt={alt} />
+      </picture>
     )
   }
   {
     kind === 'image' && mediaSrc && !!phones?.length && (
       <div class="study-media__stage study-media__stage--phones" role="img" aria-label={alt}>
-        <img src={mediaSrc} alt="" />
+        <img class="study-media__ground" src={mediaSrc} alt="" />
+        {note && <img class="study-media__note" src={withBase(note.src)} alt="" style={`left: ${pct(note.x, 1024)}; top: ${pct(note.y, tall)}; width: ${pct(note.w, 1024)};`} />}
         {phones.map((phone, i) => (
           <div
             class="study-media__phone"
             data-from={phone.from ?? 'below'}
-            style={`left: ${pct(phone.x, 1024)}; top: ${pct(phone.y, 400)}; width: ${pct(phone.w, 1024)}; height: ${pct(phone.h, 400)}; --i: ${i};`}
+            style={`left: ${pct(phone.x, 1024)}; top: ${pct(phone.y, 400)}; width: ${pct(phone.w, 1024)}; height: ${pct(phone.h, 400)}; --i: ${i};${phone.full ? ` --px: ${pct(phone.full.x, 1024)}; --py: ${pct(phone.full.y, tall)}; --pw: ${pct(phone.full.w, 1024)}; --ph: ${pct(phone.full.h, tall)}; --clip: ${phone.full.clip}%;` : ''}`}
           >
-            <img src={withBase(phone.src)} alt="" loading="lazy" decoding="async" />
+            <picture class="study-media__shot">
+              {phone.full && <source media={PHONE} srcset={withBase(phone.full.src)} />}
+              <img src={withBase(phone.src)} alt="" loading="lazy" decoding="async" />
+            </picture>
+            <div class="study-media__over">
             {phone.overlay && (
               <picture
                 class="study-media__overlay"
@@ -130,6 +146,7 @@ const mediaPoster = poster ? withBase(poster) : undefined;
                 {phone.dots.cx.map((cx) => <circle cx={cx} cy={phone.dots!.cy} r={phone.dots!.r} />)}
               </svg>
             )}
+            </div>
           </div>
         ))}
       </div>
@@ -138,10 +155,13 @@ const mediaPoster = poster ? withBase(poster) : undefined;
   {
     kind === 'image' && mediaSrc && overlay && (
       <div class="study-media__stage">
-        <img src={mediaSrc} alt={alt} />
+        <picture class="study-media__base">
+          {mobile && <source media={PHONE} srcset={withBase(mobile.src)} />}
+          <img src={mediaSrc} alt={alt} />
+        </picture>
         <picture
-          class="study-media__overlay"
-          style={`left: ${overlay.x}%; top: ${overlay.y}%; width: ${overlay.w}%; aspect-ratio: ${overlay.ratio};`}
+          class:list={['study-media__overlay', mobile?.overlay && 'has-phone-spot']}
+          style={`${mobile?.overlay ? `--ox: ${mobile.overlay.x}%; --oy: ${mobile.overlay.y}%; --ow: ${mobile.overlay.w}%; ` : ''}left: ${overlay.x}%; top: ${overlay.y}%; width: ${overlay.w}%; aspect-ratio: ${overlay.ratio};`}
         >
           <source srcset={withBase(overlay.still)} media="(prefers-reduced-motion: reduce)" />
           <img src={withBase(overlay.src)} alt={overlay.alt ?? ''} loading="lazy" decoding="async" />
@@ -323,7 +343,12 @@ const mediaPoster = poster ? withBase(poster) : undefined;
     overflow: hidden;
   }
 
-  .study-media__stage > img {
+  .study-media__base {
+    display: contents;
+  }
+
+  .study-media__base > img,
+  .study-media__stage > .study-media__ground {
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -345,7 +370,62 @@ const mediaPoster = poster ? withBase(poster) : undefined;
     position: absolute;
   }
 
-  .study-media__phone > img {
+  .study-media__shot {
+    display: contents;
+  }
+
+  /* What moves inside a phone is measured on desktop's clipped picture; on phones that is its top part. */
+  .study-media__over {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100%;
+  }
+
+  .study-media__note {
+    display: none;
+  }
+
+  @media (max-width: 767px) {
+    .study-media__stage:not(.study-media__stage--still) {
+      height: 100%;
+      aspect-ratio: auto;
+    }
+
+    .study-media__stage > .study-media__ground {
+      object-fit: fill;
+      display: block;
+      visibility: hidden;
+    }
+
+    .study-media__stage--phones {
+      background: #f6f6f1;
+    }
+
+    .study-media__stage--phones .study-media__phone {
+      left: var(--px) !important;
+      top: var(--py) !important;
+      width: var(--pw) !important;
+      height: var(--ph) !important;
+    }
+
+    .study-media__over {
+      height: var(--clip, 100%);
+    }
+
+    .study-media__overlay.has-phone-spot {
+      left: var(--ox) !important;
+      top: var(--oy) !important;
+      width: var(--ow) !important;
+    }
+
+    .study-media__note {
+      display: block;
+      position: absolute;
+      height: auto !important;
+    }
+  }
+
+  .study-media__shot > img {
     display: block;
     width: 100%;
     height: 100%;

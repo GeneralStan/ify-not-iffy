@@ -294,6 +294,28 @@ export function ImageCompare({
     return () => observer.disconnect();
   }, [metrics]);
 
+  // While the divider is being dragged nothing else may scroll: not the page, and not the sheet a case
+  // study lives in. touch-action on the handle stops the pan from starting; this covers a drag that
+  // began on the picture, and browsers that decide late. React's own touch listeners are passive.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const block = (event: TouchEvent) => {
+      if (drag.current?.started && event.cancelable) event.preventDefault();
+    };
+    root.addEventListener("touchmove", block, { passive: false });
+    return () => root.removeEventListener("touchmove", block);
+  }, []);
+  useEffect(() => {
+    const scroller = rootRef.current?.closest<HTMLElement>("[data-sheet-scroll]");
+    if (!dragging || !scroller) return;
+    const before = scroller.style.overflowY;
+    scroller.style.overflowY = "hidden";
+    return () => {
+      scroller.style.overflowY = before;
+    };
+  }, [dragging]);
+
   // A new orientation swings the divider a quarter turn about its pivot while the clip follows it.
   useEffect(() => {
     const target = vertical ? 90 : 0;

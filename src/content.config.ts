@@ -30,6 +30,18 @@ const visual = z.object({
     .optional(),
   /** The Figma box the frames sit in, [width, height] (default 1024 x 400). */
   box: z.tuple([z.number(), z.number()]).optional(),
+  /** Phones (under 768): a picture laid out for the taller frame, its box and optional overlay (%). */
+  mobile: z
+    .object({
+      src: z.string(),
+      box: z.tuple([z.number(), z.number()]),
+      overlay: z.object({ src: z.string(), still: z.string(), x: z.number(), y: z.number(), w: z.number(), ratio: z.number() }).optional(),
+    })
+    .optional(),
+  /** Phones: framed screens sit one above the other at their own width, 16 apart. */
+  stack: z.boolean().optional(),
+  /** Phones: a note beside the phone layers (M-Pesa 1.2), in px of the phone frame. */
+  note: z.object({ src: z.string(), x: z.number(), y: z.number(), w: z.number() }).optional(),
   /** Phone mockups as their own layers over the box background (`src`), so each can move in on
       its own (docs/case-study-structure.md, "Phone layers"). x, y, w, h in px of the 1024 x 400
       Figma box; `from` is the side it enters from. */
@@ -37,6 +49,8 @@ const visual = z.object({
     .array(
       z.object({
         src: z.string(),
+        /** The same phone at its full height (desktop's is cut by the box) and where it sits on phones. */
+        full: z.object({ src: z.string(), x: z.number(), y: z.number(), w: z.number(), h: z.number(), clip: z.number() }).optional(),
         x: z.number(),
         y: z.number(),
         w: z.number(),
