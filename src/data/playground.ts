@@ -43,6 +43,8 @@ export interface Piece {
   still?: { src: string; phone: string };
   /** The video is a phone screen (402 x 874): the page draws the phone around it, `fit` of the preview's height. */
   device?: { finish: Finish; fit?: number };
+  /** The video holds its first frame this long (ms) each time it is reached, then plays from the start. */
+  hold?: number;
   /** The media has no background of its own (an alpha video), so it sits straight on the tile. */
   transparent?: boolean;
   /** A stand-in until the real piece is added (an empty tile with its name). */
@@ -128,6 +130,7 @@ export const pieces: Piece[] = [
     transparent: true,
     ownRow: true,
     device: { finish: 'mist', fit: 0.98 },
+    hold: 2500,
     video: {
       src: '/playground/dropoff-pin.mp4',
       webm: '/playground/dropoff-pin.webm',

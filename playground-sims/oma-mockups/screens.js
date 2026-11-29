@@ -1,7 +1,7 @@
 /* The three Oma screens (Figma 4430:13895): their own Figma Motion, plus the owner's additions (Nov 29, 2026):
    1. the logo draws itself along its own strokes; the lines sway once drawn; the avatar pops out to its corner at 4s and back in at 8s;
    2. the photos drift apart and together every 8.1s; the blue line sways once drawn;
-   3. avatar, then the bubble growing from its tail and swinging down to level with the question, then the cards, then coins dropping in; every
+   3. avatar, then the bubble growing from its tail and swinging down to level, its text typed in line by line, then the cards, then coins dropping in; every
       8s, over the splash's drifting blurs (24s, so three rounds make the loop). */
 const TREE = SCREENS.find((t) => t.n === 'Mockup ' + SCREEN), svg = document.getElementById('s'), top2 = document.getElementById('top');
 const find = (n, f) => (f(n) ? n : (n.c ?? []).reduce((a, c) => a ?? find(c, f), null));
@@ -72,6 +72,39 @@ const reveal = (t) => {
     e.setAttribute('stroke-width', lerp(slim, 9.4, seg(t - LOGO_AT, full, 0.16, inOut)));
   });
 };
+// Screen 3's bubble text is typed in, line by line, a letter at a time. The text is outlines, so each line's letters are
+// found from its shapes (shapes that overlap sideways, like an i and its dot, are one letter) and a clip opens over them.
+const TYPE_AT = 0.95, TYPE_END = 3.25; // the last coins land at about 3.5s
+const lines = [];
+if (SCREEN === 3) {
+  const box = find(TREE, (n) => n.n === 'Question');
+  for (const label of box.c) {
+    const node = [...svg.querySelectorAll('path')].find((p) => p.getAttribute('d') === label.fg[0][0]);
+    const parts = label.fg[0][0].match(/M[^M]*/g).map((d) => { const e = el('path', { d }, node.parentNode), b = e.getBBox(); e.remove(); return { d, x: b.x, r: b.x + b.width, y: b.y, f: b.y + b.height }; });
+    const tall = label.h / Math.round(label.h / (label.h > 50 ? 29 : 24)), rows = [];
+    for (const q of parts) (rows[Math.floor(((q.y + q.f) / 2) / tall)] ??= []).push(q);
+    rows.filter(Boolean).forEach((row, i) => {
+      row.sort((a, b) => a.x - b.x); const stops = [];
+      for (const q of row) { const last = stops[stops.length - 1]; if (last && q.x < last.r + (label.h > 50 ? 0.35 : -0.6)) last.r = Math.max(last.r, q.r); else stops.push({ x: q.x, r: q.r }); }
+      const id = `type-${lines.length}`, cp = el('clipPath', { id }, node.parentNode), rect = el('rect', { x: -2, y: -4, width: 0, height: 80 }, cp);
+      el('path', { d: row.map((q) => q.d).join(' '), fill: node.getAttribute('fill'), 'clip-path': `url(#${id})` }, node.parentNode);
+      const caret = el('rect', { width: 1.6, height: tall * 0.68, y: i * tall + tall * 0.16, rx: 0.8, fill: '#a855f7', opacity: 0 }, node.parentNode);
+      // a space between words takes a keystroke too
+      const keys = []; stops.forEach((s, k) => { if (k && s.x - stops[k - 1].r > tall * 0.17) keys.push(stops[k - 1].r + (s.x - stops[k - 1].r) * 0.8); keys.push(s.r + 0.4); });
+      lines.push({ rect, caret, keys });
+    });
+    node.remove();
+  }
+}
+const KEYS = lines.reduce((n, l) => n + l.keys.length, 0);
+const type = (t) => {
+  let left = Math.floor(clamp((t - TYPE_AT) / (TYPE_END - TYPE_AT)) * KEYS + 1e-6); const typing = t >= TYPE_AT && t < TYPE_END + 0.35; let put = false;
+  lines.forEach(({ rect, caret, keys }, i) => {
+    const n = Math.min(keys.length, left); left -= n; const x = n ? keys[n - 1] : 0; rect.setAttribute('width', n ? x + 2 : 0);
+    const here = typing && !put && (n < keys.length || i === lines.length - 1) && (n > 0 || i === 0 || lines[i - 1].full); lines[i].full = n === keys.length;
+    caret.setAttribute('x', x + 1.4); caret.setAttribute('opacity', here && (t < TYPE_END || (t - TYPE_END) % 0.3 < 0.18) ? 1 : 0); if (here) put = true;
+  });
+};
 const W = main.wraps, tf = (id, s) => W[id] && W[id].setAttribute('transform', s), op = (id, v) => W[id] && W[id].setAttribute('opacity', v);
 window.CLIPS = { 1: { open: [0, 8], loop: [8, 24] }, 2: { open: [0, 8.1], loop: [8.1, 24.3] }, 3: { loop: [0, 24] } }[SCREEN];
 window.POSTER = { 1: 3, 2: 3, 3: 5 }[SCREEN];
@@ -104,6 +137,7 @@ window.pose = (t) => {
     const deg = 20 * (1 - fall) + 14 * leave, th = (deg * Math.PI) / 180, reach = 333 / (333 * Math.cos(th) + 172.6 * Math.sin(th));
     const size = Math.max(1e-4, grow * reach * (1 - leave));
     tf(bubble, `translate(333.5,6) rotate(${deg}) scale(${size}) translate(-333,-6)`); op(bubble, seg(t, 0.7, 0.16) * (1 - seg(t, 7.6, 0.15)));
+    type(t);
     cards.forEach((id, i) => {
       const at0 = 0.98 + i * 0.13, k = 1 - seg(t, at0, 0.8, spring(0.3)), x = exit((4 - i) * 0.04), s = 1 - 0.08 * Math.max(0, k);
       const c = find(TREE, (n) => n.id === id), cx = 184, cy = c.m[1][2] + c.h / 2;

@@ -5,6 +5,7 @@ import { withBase } from '../../lib/url';
 import Device from '../../components/Device.astro';
 import EnterLoop from '../../components/EnterLoop.astro';
 import GodzillaPoster from '../../components/GodzillaPoster.astro';
+import HoldVideo from '../../components/HoldVideo.astro';
 import NeufStopFrame from '../../components/NeufStopFrame.astro';
 import OmaMockups from '../../components/OmaMockups.astro';
 import VoiceRecorder from '../../components/VoiceRecorder.astro';
@@ -112,7 +113,11 @@ const grouped = rows.map((row) => {
                     {piece.video && piece.device && (
                       <span class="play-device" style={`--fit: ${piece.device.fit ?? 1};`}>
                         <Device finish={piece.device.finish}>
-                          <StudyMedia kind="video" frame="card" src={piece.video.src} webm={piece.video.webm} poster={piece.video.poster} />
+                          {piece.hold ? (
+                            <HoldVideo {...piece.video} hold={piece.hold} />
+                          ) : (
+                            <StudyMedia kind="video" frame="card" src={piece.video.src} webm={piece.video.webm} poster={piece.video.poster} />
+                          )}
                         </Device>
                       </span>
                     )}

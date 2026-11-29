@@ -16,8 +16,15 @@ const id = `${finish}-${Math.random().toString(36).slice(2, 7)}`;
     display: block;
     height: 100%;
     aspect-ratio: 450 / 920;
-    /* The shadow is the body's own shape, so there is no box around it. */
-    filter: drop-shadow(0 8px 14px rgb(16 24 40 / 0.12));
+  }
+  /* The shadow is the body's own shape. A box-shadow, not a drop-shadow filter: Safari cuts the filter off at the
+     element's box and a faint rectangle shows. */
+  .device::before {
+    content: '';
+    position: absolute;
+    inset: 0.15% 0.7%;
+    border-radius: 17.6% / 8.6%;
+    box-shadow: 0 8px 28px rgb(16 24 40 / 0.14);
   }
   .device__screen {
     position: absolute;

@@ -1,0 +1,69 @@
+---
+/** A phone screen's video that holds its first frame before it plays, every time it is reached: once most of it is on
+    screen (60%) it waits `hold` ms, then plays from the start. Off screen it goes back to the start. Reduced motion, or
+    playback refused: the poster, which is the first frame. */
+import { withBase } from '../lib/url';
+interface Props { src: string; webm: string; poster: string; hold: number }
+const { src, webm, poster, hold } = Astro.props;
+---
+
+<video data-hold-video={hold} poster={withBase(poster)} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1">
+  <source src={withBase(src)} type="video/mp4" />
+  <source src={withBase(webm)} type="video/webm" />
+</video>
+
+<script>
+  function bind(video: HTMLVideoElement) {
+    if (video.dataset.bound !== undefined) return;
+    video.dataset.bound = '';
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const hold = Number(video.dataset.holdVideo);
+    let timer = 0;
+    let state: 'away' | 'near' | 'holding' | 'playing' = 'away';
+    const rewind = () => {
+      video.pause();
+      if (video.readyState > 0 && video.currentTime !== 0) video.currentTime = 0;
+    };
+    const wait = () => {
+      state = 'holding';
+      rewind();
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        state = 'playing';
+        video.play().catch(() => undefined);
+      }, hold);
+    };
+    const leave = () => {
+      state = 'away';
+      window.clearTimeout(timer);
+      rewind();
+    };
+    let shown = 0; // how much of it (or of the screen, if that is smaller) shows: 0 to 1
+    const look = () => {
+      if (shown === 0) return leave();
+      if (document.hidden) {
+        window.clearTimeout(timer);
+        video.pause();
+        if (state === 'holding') state = 'near';
+        return;
+      }
+      if (state === 'playing') return void video.play().catch(() => undefined);
+      if (shown >= 0.6) state !== 'holding' && wait();
+      else if (state === 'holding') (window.clearTimeout(timer), (state = 'near'));
+      else state = 'near';
+    };
+    new IntersectionObserver(
+      ([e]) => {
+        const room = Math.min(e.boundingClientRect.height, e.rootBounds?.height ?? window.innerHeight);
+        shown = e.isIntersecting && room ? e.intersectionRect.height / room : 0;
+        look();
+      },
+      { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+    ).observe(video);
+    new IntersectionObserver(([e], io) => e.isIntersecting && (io.disconnect(), (video.preload = 'auto')), { rootMargin: '80% 0px' }).observe(video);
+    document.addEventListener('visibilitychange', look);
+  }
+  const all = () => document.querySelectorAll<HTMLVideoElement>('[data-hold-video]').forEach(bind);
+  all();
+  document.addEventListener('astro:page-load', all);
+</script>

@@ -17,7 +17,8 @@ const glyph = (name: keyof typeof icons) => {
     <p class="voice__time" role="timer" aria-live="off"><span data-voice-now>00:00</span><span>/</span><span>02:00</span></p>
     <p class="voice__prompt" data-voice-prompt aria-live="polite">Tap to start recording</p>
     <div class="voice__wave" data-voice-wave aria-hidden="true">
-      {Array.from({ length: BARS }, () => <i />)}
+      {/* one more than shows: it slides in from the right once the row is full */}
+      {Array.from({ length: BARS + 1 }, () => <i />)}
     </div>
     <div class="voice__controls">
       <button type="button" class="voice__side" data-voice-restart aria-label="Record again">
@@ -58,7 +59,8 @@ const glyph = (name: keyof typeof icons) => {
     const now = $('now');
     const prompt = $('prompt');
     const bars = [...$('wave').children] as HTMLElement[];
-    const N = bars.length;
+    const N = bars.length - 1;
+    const PITCH = (311 - 4.8) / (N - 1);
 
     type State = 'idle' | 'asking' | 'recording' | 'review' | 'playing';
     let state: State = 'idle';
@@ -77,8 +79,37 @@ const glyph = (name: keyof typeof icons) => {
 
     const LABEL: Record<State, string> = { idle: 'Start recording', asking: 'Waiting for the microphone', recording: 'Stop recording', review: 'Play recording', playing: 'Pause' };
     const clock = (s: number) => [s / 60, s % 60].map((n) => String(Math.floor(n)).padStart(2, '0')).join(':');
-    // Figma's bars are 8 to 20 tall. Cut with a round clip, not scaled: scaling flattens the round ends.
-    const size = (bar: HTMLElement, level: number) => bar.style.setProperty('--cut', `${6 * (1 - Math.min(1, level))}px`);
+    /* Every bar is a spring. `aim` is the height it is pulled to; it overshoots and settles, so the row feels elastic.
+       At rest bars are Figma's 8 to 20 tall; a live voice can stretch them to 34. Cut with a round clip rather than
+       scaled, which would flatten the round ends. */
+    const LOW = 8;
+    const tall = Array(bars.length).fill(LOW);
+    const pace = Array(bars.length).fill(0);
+    const aim = Array(bars.length).fill(LOW);
+    const draw = () => bars.forEach((bar, i) => bar.style.setProperty('--cut', `${(40 - Math.min(38, Math.max(5, tall[i]))) / 2}px`));
+    let spring = 0;
+    let then = 0;
+    function bounce(time: number) {
+      const dt = Math.min(0.032, (time - then) / 1000 || 0.016);
+      then = time;
+      let moving = false;
+      for (let i = 0; i < bars.length; i++) {
+        // Stiff enough to follow speech, loose enough to swing past it (about 0.36 of critical damping).
+        for (let k = 0; k < 4; k++) {
+          pace[i] += ((aim[i] - tall[i]) * 520 - pace[i] * 16.5) * (dt / 4);
+          tall[i] += pace[i] * (dt / 4);
+        }
+        if (Math.abs(aim[i] - tall[i]) > 0.05 || Math.abs(pace[i]) > 0.5) moving = true;
+        else (tall[i] = aim[i]), (pace[i] = 0);
+      }
+      draw();
+      spring = moving || state === 'recording' || state === 'playing' ? requestAnimationFrame(bounce) : 0;
+    }
+    const pull = () => {
+      if (reduced.matches) return aim.forEach((h, i) => (tall[i] = h)), draw();
+      if (!spring) (then = performance.now()), (spring = requestAnimationFrame(bounce));
+    };
+    const slide = (x: number) => ($('wave').style.setProperty('--slide', `${-x}px`));
 
     function go(next: State) {
       state = next;
@@ -111,67 +142,126 @@ const glyph = (name: keyof typeof icons) => {
       length = 0;
       now.textContent = '00:00';
       prompt.textContent = message;
-      bars.forEach((bar) => (bar.classList.remove('is-on'), size(bar, 0)));
+      bars.forEach((bar) => bar.classList.remove('is-on'));
+      aim.fill(LOW);
+      slide(0);
+      pull();
       go('idle');
     }
 
     async function record() {
       const mine = ++session;
       go('asking');
+      // Made inside the tap: Safari starts a context made later suspended, and the wave would stay flat.
+      context = new AudioContext();
+      context.resume().catch(() => {});
       try {
         if (!navigator.mediaDevices?.getUserMedia || !('MediaRecorder' in window)) throw new Error('unsupported');
-        const got = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const got = await navigator.mediaDevices.getUserMedia({
+          // Every sound counts here, not only speech, so nothing is filtered out before the wave sees it.
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true },
+        });
         if (mine !== session) return got.getTracks().forEach((track) => track.stop());
         stream = got;
+        // A microphone that gives nothing (none attached) counts as no microphone.
+        const track = got.getAudioTracks()[0];
+        if (!track || track.readyState === 'ended') throw new Error('silent');
+        track.addEventListener('ended', () => mine === session && state === 'recording' && stop());
       } catch (error) {
         const name = (error as Error).name;
         return reset(name === 'NotAllowedError' || name === 'SecurityError' ? 'Microphone access is off' : 'No microphone found');
       }
-      context = new AudioContext();
-      context.resume().catch(() => {});
+      if (context.state !== 'running') context.resume().catch(() => {});
       analyser = context.createAnalyser();
-      analyser.fftSize = 1024;
+      analyser.fftSize = 512;
       context.createMediaStreamSource(stream!).connect(analyser);
+      // Safari only runs a meter that leads to the speakers, so it does, at no volume.
+      const mute = context.createGain();
+      mute.gain.value = 0;
+      analyser.connect(mute).connect(context.destination);
       const chunks: Blob[] = [];
       recorder = new MediaRecorder(stream!);
-      const type = recorder.mimeType;
+      const taping = recorder;
       recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data);
       recorder.onstop = () => {
         if (mine !== session) return;
         release();
-        url = URL.createObjectURL(new Blob(chunks, { type }));
+        url = URL.createObjectURL(new Blob(chunks, { type: taping.mimeType || chunks[0]?.type || 'audio/mp4' }));
         audio = new Audio(url);
         audio.addEventListener('ended', () => mine === session && settle());
         settle();
       };
       recorder.start();
       levels = [];
+      heard = [];
+      quiet = -58;
+      loud = -30;
+      shift = 0;
       began = performance.now();
       prompt.textContent = 'Recording';
       go('recording');
       frame = requestAnimationFrame(listen);
     }
 
-    const samples = new Uint8Array(1024);
+    const samples = new Float32Array(512);
+    /* How loud, 0 to 1, on a scale that fits the room: from its own background hiss to the loudest it has just been.
+       In decibels, so quiet speech moves the bars as clearly as loud speech does. */
+    let quiet = -58;
+    let loud = -30;
+    function loudness() {
+      analyser!.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (const s of samples) sum += s * s;
+      const db = Math.max(-80, 10 * Math.log10(sum / samples.length + 1e-9));
+      quiet += (db - quiet) * (db < quiet ? 0.12 : 0.0012);
+      quiet = Math.min(quiet, -34);
+      loud = Math.max(db, loud - 0.03, quiet + 24);
+      // Curved, so ordinary speech sits mid-height and only its peaks reach the top.
+      return Math.min(1, Math.max(0, (db - quiet - 4) / (loud - quiet - 4))) ** 2.1;
+    }
+    let heard: [number, number][] = []; // [time, loudness], the last half second
+    let top = 0; // what the bar being written has heard: half its peak, half its average
+    let sum = 0;
+    let count = 0;
     let peak = 0;
-    function listen() {
+    let shift = 0; // how many bars have left on the left
+    function listen(time: number) {
       if (state !== 'recording' || !analyser) return;
       length = Math.min(LIMIT, (performance.now() - began) / 1000);
-      analyser.getByteTimeDomainData(samples);
-      let sum = 0;
-      for (const s of samples) sum += ((s - 128) / 128) ** 2;
-      const level = Math.min(1, Math.sqrt(sum / samples.length) * 5);
-      peak = Math.max(level, peak * 0.92);
+      const level = loudness();
+      peak = Math.max(peak, level);
+      sum += level;
+      count += 1;
+      top = (peak + sum / count) / 2;
+      heard.push([time, level]);
+      while (heard.length && time - heard[0][0] > 600) heard.shift();
+      const ago = (ms: number) => {
+        for (let k = heard.length - 1; k >= 0; k--) if (time - heard[k][0] >= ms) return heard[k][1];
+        return 0;
+      };
       const due = Math.floor(length / STEP);
-      while (levels.length < due) levels.push(peak);
+      while (levels.length < due) levels.push(top), (peak = sum = level), (count = 1);
       now.textContent = clock(length);
-      const start = Math.max(0, levels.length - N + 1);
+      // Once the row is full it slides along instead of hopping a bar at a time.
+      const part = Math.max(0, length / STEP - (N - 1));
+      const gone = Math.floor(part);
+      for (; shift < gone; shift++) {
+        tall.push(tall.shift()!);
+        pace.push(pace.shift()!);
+        tall[N] = LOW;
+        pace[N] = 0;
+      }
+      slide(reduced.matches ? 0 : (part - gone) * PITCH);
       bars.forEach((bar, i) => {
-        const at = start + i;
-        const live = at === levels.length;
-        bar.classList.toggle('is-on', at <= levels.length);
-        size(bar, live ? level : (levels[at] ?? 0));
+        const at = shift + i;
+        const back = levels.length - at; // bars behind the one being written
+        bar.classList.toggle('is-on', back >= 0);
+        if (back < 0) aim[i] = LOW;
+        else if (back === 0) aim[i] = LOW + 26 * level;
+        // The bars behind hold what was recorded and ripple with the voice: later and less, the further back.
+        else aim[i] = LOW + 12 * levels[at] + (reduced.matches ? 0 : 17 * ago(back * 26) * Math.exp(-back / 6.5) - 1.5 * Math.exp(-back / 10));
       });
+      pull();
       if (length >= LIMIT) return stop();
       frame = requestAnimationFrame(listen);
     }
@@ -185,6 +275,7 @@ const glyph = (name: keyof typeof icons) => {
     // The whole clip, drawn into the row.
     const shape = () =>
       bars.map((_, i) => {
+        if (i === N) return 0;
         const a = Math.floor((i * levels.length) / N);
         const b = Math.max(a + 1, Math.floor(((i + 1) * levels.length) / N));
         return Math.max(0, ...levels.slice(a, b));
@@ -193,7 +284,9 @@ const glyph = (name: keyof typeof icons) => {
     function settle() {
       cancelAnimationFrame(frame);
       drawn = shape();
-      bars.forEach((bar, i) => (bar.classList.remove('is-on'), size(bar, drawn[i])));
+      bars.forEach((bar, i) => (bar.classList.remove('is-on'), (aim[i] = LOW + 12 * drawn[i])));
+      slide(0);
+      pull();
       now.textContent = clock(length);
       go('review');
     }
@@ -216,18 +309,22 @@ const glyph = (name: keyof typeof icons) => {
         bar.classList.toggle('is-on', p <= at);
         // Bars near the playhead swing; the rest hold the recording's shape.
         const near = Math.exp(-(((p - at) * N) ** 2) / 12);
-        size(bar, reduced.matches ? drawn[i] : drawn[i] + near * 0.4 * (0.5 + 0.5 * Math.sin(time / 90 - i * 0.9)));
+        aim[i] = LOW + 12 * drawn[i] + (reduced.matches ? 0 : near * (4 + 12 * drawn[i]) * (0.5 + 0.5 * Math.sin(time / 80 - i * 0.9)));
       });
+      pull();
       frame = requestAnimationFrame(follow);
     }
 
     function pause() {
       audio?.pause();
       cancelAnimationFrame(frame);
-      bars.forEach((bar, i) => size(bar, drawn[i]));
+      bars.forEach((_, i) => (aim[i] = LOW + 12 * drawn[i]));
+      pull();
       go('review');
     }
 
+    // iOS only shows :active once something listens for touches.
+    root.addEventListener('touchstart', () => {}, { passive: true });
     main.addEventListener('click', () => {
       if (state === 'idle') record();
       else if (state === 'recording') stop();
@@ -274,6 +371,10 @@ const glyph = (name: keyof typeof icons) => {
     letter-spacing: -0.32px;
     color: #0a0a0a;
     zoom: var(--k, 1);
+    /* Holding a button on iOS would select the text around it. */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   .voice p {
     margin: 0;
@@ -325,19 +426,23 @@ const glyph = (name: keyof typeof icons) => {
   }
   .voice__wave {
     display: flex;
-    justify-content: space-between;
+    gap: calc((311px - 36 * 4.8px) / 35);
+    /* the spare bar waits outside the right edge */
+    clip-path: inset(-12px 0);
     opacity: 0;
   }
-  /* 4.8 x 20, with 1px of room around it so the clip's round ends are never cut flat by pixel snapping. */
+  /* 4.8 wide in a 40 tall box, so a bar can stretch past its resting 20; 1px of room at the sides so the clip's round
+     ends are never cut flat by pixel snapping. */
   .voice__wave i {
     flex: none;
+    --cut: 16px;
     width: 6.8px;
-    height: 22px;
-    margin: -1px;
-    --cut: 6px;
+    height: 40px;
+    margin: -10px -1px;
     background: #737373;
-    clip-path: inset(calc(var(--cut) + 1px) 1px round 2.4px);
-    transition: clip-path 0.12s linear, background-color 0.2s ease;
+    clip-path: inset(var(--cut) 1px round 2.4px);
+    transform: translateX(var(--slide, 0px));
+    transition: background-color 0.2s ease;
   }
   .voice__wave i.is-on {
     background: #712bc0;
@@ -371,7 +476,8 @@ const glyph = (name: keyof typeof icons) => {
     transition: scale 0.16s ease, opacity 0.22s ease, translate 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .voice button:active {
-    scale: 0.95;
+    scale: 0.94;
+    transition-duration: 0.08s, 0.22s, 0.32s;
   }
   .voice button:focus-visible {
     outline: 2px solid #712bc0;
@@ -436,12 +542,84 @@ const glyph = (name: keyof typeof icons) => {
       transform: rotate(1turn);
     }
   }
+  /* Record, play and pause: lighter under the pointer with a soft halo, deeper when pressed. Opacity only. */
+  .voice__main::before {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border-radius: 50%;
+    background: #f0e4ff;
+    opacity: 0;
+    scale: 0.9;
+    transition: opacity 0.2s ease, scale 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  .voice__swirl::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: #c79bff;
+    opacity: 0;
+    transition: opacity 0.18s ease, background-color 0.12s ease;
+  }
+  .voice__side {
+    transition: background-color 0.18s ease, scale 0.16s ease, opacity 0.22s ease, translate 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .voice__side svg {
+    transition: rotate 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), scale 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .voice:not([data-state='recording']) .voice__main:hover::before {
+      opacity: 1;
+      scale: 1;
+    }
+    .voice__main:hover .voice__swirl::after {
+      opacity: 0.24;
+    }
+    .voice[data-state='recording'] .voice__main:hover .voice__ring {
+      border-color: #dcc2ff;
+      background: #f9f5ff;
+    }
+    .voice[data-state='recording'] .voice__main:hover [data-for='recording'] {
+      scale: 1.1;
+    }
+    .voice__side:hover {
+      background: #e6d3ff;
+    }
+    .voice__side[data-voice-restart]:hover svg {
+      rotate: -35deg;
+    }
+    .voice__side[data-voice-done]:hover svg {
+      scale: 1.12;
+    }
+  }
+  .voice__main:active .voice__swirl::after {
+    background: #1f0a45;
+    opacity: 0.34;
+  }
+  .voice[data-state='recording'] .voice__main:active .voice__ring {
+    border-color: #c79bff;
+    background: #f0e4ff;
+  }
+  .voice[data-state='recording'] .voice__main:active [data-for='recording'] {
+    scale: 0.9;
+  }
+  .voice__side:active {
+    background: #d3b3ff;
+  }
+  .voice__side[data-voice-restart]:active svg {
+    rotate: -70deg;
+  }
+  .voice__side[data-voice-done]:active svg {
+    scale: 0.92;
+  }
   .voice__ring {
     position: absolute;
     inset: 0;
     border: 8px solid #eedeff;
     border-radius: 50%;
     opacity: 0;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
   }
   .voice[data-state='recording'] .voice__swirl {
     opacity: 0;
