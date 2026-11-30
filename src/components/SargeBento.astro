@@ -102,13 +102,24 @@ const columns = [
     function skip() {
       late = true;
       enters.forEach(cancel);
-      Promise.all(loops.map((video) => load(video))).then(
-        () => {
-          loops.forEach((video) => video.classList.add('is-late'));
-          toLoop();
-        },
-        () => {},
+      stage = 'loop';
+      epoch ||= performance.now();
+      // Each card moves as soon as its own loop is here, at the place in the beat the others are at.
+      loops.forEach((video) =>
+        load(video).then(() => {
+          video.classList.add('is-late');
+          here.add(video);
+          if (on()) join(video);
+        }, () => {}),
       );
+      keepTogether();
+    }
+    const here = new Set<HTMLVideoElement>();
+    async function join(video: HTMLVideoElement) {
+      video.currentTime = ((performance.now() - epoch) % BEAT) / 1000;
+      await run([video]);
+      await painted(video);
+      if (!video.paused) video.classList.add('is-on');
     }
     async function begin() {
       await run(enters);
@@ -122,6 +133,7 @@ const columns = [
     }
     async function toLoop() {
       stage = 'loop';
+      loops.forEach((video) => here.add(video));
       await restart();
       // The loop's first frame is the entrance's last, so uncovering it can't be seen.
       loops.forEach((video, i) =>
@@ -133,11 +145,16 @@ const columns = [
           release(enters[i]);
         }),
       );
-      // Kept together by speed, never by seeking: a few percent faster or slower can't be seen.
+      keepTogether();
+    }
+    // Kept together by speed, never by seeking: a few percent faster or slower can't be seen.
+    function keepTogether() {
       window.setInterval(() => {
-        if (!on() || loops[0].paused) return;
-        loops.slice(1).forEach((video) => {
-          let gap = loops[0].currentTime - video.currentTime;
+        const lead = loops.find((video) => here.has(video) && !video.paused);
+        if (!on() || !lead) return;
+        loops.forEach((video) => {
+          if (video === lead || video.paused) return;
+          let gap = lead.currentTime - video.currentTime;
           if (Math.abs(gap) > 4) gap -= Math.sign(gap) * 8; // either side of the loop's seam
           video.playbackRate = Math.abs(gap) < 0.02 ? 1 : Math.min(1.12, Math.max(0.88, 1 + gap));
         });
@@ -145,6 +162,7 @@ const columns = [
     }
     let turn = 0;
     async function restart() {
+      if (late) return void here.forEach((video) => join(video));
       const mine = ++turn;
       loops.forEach((video) => (video.pause(), (video.currentTime = 0)));
       await onBeat();

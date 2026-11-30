@@ -1,7 +1,7 @@
 /** Clips for the Playground on any connection. A clip is fetched whole before it plays, so it never stalls half way;
     one at a time, nearest to the screen first, after the pictures. A dropped download carries on from where it
     stopped, and a finished one is kept on the device. docs/slow-connections.md. */
-import { isFast, isSlow, pause, sawRate } from './connection';
+import { isFast, isModest, isSlow, lanes, meter, pause } from './connection';
 import { picturesFirst, picturesPending } from './pictures';
 import type { Encodings } from '../lib/media';
 
@@ -42,8 +42,14 @@ const ranked = () =>
   })());
 
 async function addresses(files: Files): Promise<string[]> {
-  const set = PHONE.matches ? { ...files.full, ...files.phone } : files.full;
-  return (await ranked()).map((kind) => set[kind]).filter((url): url is string => !!url);
+  const kinds = await ranked();
+  const list = (set: Encodings) => kinds.map((kind) => set[kind]).filter((url): url is string => !!url);
+  const full = list(files.full);
+  const small = files.phone ? list(files.phone) : [];
+  const first = PHONE.matches || isModest() ? [...small, ...full] : full;
+  // One that is on the device already goes first, whatever the connection is like today.
+  const here = await onDevice([...first, ...(isFast() ? [] : small)]);
+  return here ? [here, ...first.filter((url) => url !== here)] : first;
 }
 
 /* ----- Fetching, with resume ----- */
@@ -67,6 +73,18 @@ async function stored(url: string): Promise<Blob | undefined> {
   const tooLong = new Promise<undefined>((resolve) => {
     timer = window.setTimeout(() => ((silent = true), resolve(undefined)), 1500);
   });
+  return Promise.race([look().catch(() => undefined), tooLong]).finally(() => window.clearTimeout(timer));
+}
+async function onDevice(urls: string[]): Promise<string | undefined> {
+  const ready = urls.find((url) => done.has(url));
+  if (ready || silent) return ready;
+  const look = async () => {
+    const box = await store();
+    for (const url of urls) if (await box?.match(url)) return url;
+    return undefined;
+  };
+  let timer = 0;
+  const tooLong = new Promise<undefined>((resolve) => (timer = window.setTimeout(() => ((silent = true), resolve(undefined)), 1500)));
   return Promise.race([look().catch(() => undefined), tooLong]).finally(() => window.clearTimeout(timer));
 }
 /** A clip that arrived but won't play isn't kept. */
@@ -111,7 +129,7 @@ async function download(url: string, stop: AbortSignal, near: Element): Promise<
     stop.addEventListener('abort', cut);
     let quiet = window.setTimeout(cut, 20_000);
     const before = part.got;
-    const from = performance.now();
+    let count: ReturnType<typeof meter> | undefined;
     try {
       const response = await fetch(url, { headers: part.got ? { Range: `bytes=${part.got}-` } : {}, signal: line.signal, // On screen it goes ahead of pictures further down the page, which browsers fetch early; else after them.
         priority: distance(near) ? 'low' : 'high' });
@@ -121,16 +139,17 @@ async function download(url: string, stop: AbortSignal, near: Element): Promise<
       if (response.status === 200 && part.got) (part.bytes = []), (part.got = 0);
       const total = response.status === 206 ? Number(response.headers.get('Content-Range')?.split('/')[1]) : Number(response.headers.get('Content-Length'));
       const reader = response.body.getReader();
+      count = meter();
       for (;;) {
         const { value, done: end } = await reader.read();
         if (end) break;
         part.bytes.push(value as Uint8Array<ArrayBuffer>);
         part.got += value.length;
+        count(value.length);
         window.clearTimeout(quiet);
         quiet = window.setTimeout(cut, 20_000);
       }
       if (total && part.got < total) throw new Error('short');
-      sawRate(part.got - before, performance.now() - from);
       const blob = new Blob(part.bytes, { type: url.includes('.webm') ? 'video/webm' : 'video/mp4' });
       parts.delete(url);
       done.set(url, blob);
@@ -142,6 +161,7 @@ async function download(url: string, stop: AbortSignal, near: Element): Promise<
       tries = part.got > before ? 1 : tries + 1;
       await pause(tries);
     } finally {
+      count?.();
       window.clearTimeout(quiet);
       stop.removeEventListener('abort', cut);
     }
@@ -156,8 +176,8 @@ interface Job {
   stop: AbortController | null;
   resolve: (blob: Blob) => void;
   reject: (error: unknown) => void;
-  skip: number;
-  url?: string;
+  bad: Set<string>; // addresses that are gone or won't play here
+  url?: string; // the one being fetched; kept if it's put off, so what has arrived counts
 }
 const jobs: Job[] = [];
 const running = new Set<Job>();
@@ -186,7 +206,7 @@ async function pump() {
   // What is being looked at goes ahead of a download that isn't; what that one has so far is kept.
   if (jobs[0] && distance(jobs[0].near) === 0 && !isFast())
     for (const job of running) if (rank(job) > rank(jobs[0]) + innerHeight * 0.2) job.stop?.abort('later');
-  while (jobs.length && running.size < (isFast() ? 3 : 1)) void run(jobs.shift()!);
+  while (jobs.length && running.size < lanes()) void run(jobs.shift()!);
 }
 
 async function run(job: Job) {
@@ -194,14 +214,13 @@ async function run(job: Job) {
   job.stop = new AbortController();
   const { signal } = job.stop;
   try {
-    const urls = await addresses(job.files);
-    if (job.skip >= urls.length) throw new Gone();
-    job.url = urls[job.skip];
+    if (!job.url || job.bad.has(job.url)) job.url = (await addresses(job.files)).find((url) => !job.bad.has(url));
+    if (!job.url) throw new Error('none plays here');
     job.resolve(await download(job.url, signal, job.near));
   } catch (error) {
     if (signal.aborted && signal.reason === 'later') jobs.push(job);
     else if (signal.aborted) job.reject(error);
-    else if (error instanceof Gone && job.skip < 4) (job.skip++, jobs.push(job));
+    else if (error instanceof Gone) (job.bad.add(job.url!), jobs.push(job));
     else job.reject(error);
   } finally {
     running.delete(job);
@@ -220,9 +239,10 @@ export function load(video: HTMLVideoElement, late = 0): Promise<void> {
   if (already) return already.ready;
   let job!: Job;
   let tried!: Job;
-  const attempt = (skip: number): Promise<void> =>
+  const unplayable = new Set<string>();
+  const attempt = (): Promise<void> =>
     new Promise<Blob>((resolve, reject) => {
-      job = { near: video.closest('[data-play-tile]') ?? video, late, files: filesOf(video), stop: null, resolve, reject, skip };
+      job = { near: video.closest('[data-play-tile]') ?? video, late, files: filesOf(video), stop: null, resolve, reject, bad: unplayable };
       const entry = wanted.get(video);
       if (entry) entry.job = job;
       tried = job;
@@ -236,7 +256,11 @@ export function load(video: HTMLVideoElement, late = 0): Promise<void> {
           urlsOf.set(video, url);
           const ok = () => (clear(), resolve());
           // This device can't play it after all: the next encoding.
-          const bad = () => (clear(), void (tried.url && forget(tried.url)), skip < 4 ? resolve(attempt(skip + 1)) : reject(new Error('unplayable')));
+          const bad = () => {
+            clear();
+            if (tried.url) unplayable.add(tried.url), void forget(tried.url);
+            resolve(attempt());
+          };
           const timer = window.setTimeout(ok, 4000); // iOS may hold back 'canplay' until play() is called
           const clear = () => (window.clearTimeout(timer), video.removeEventListener('canplay', ok), video.removeEventListener('error', bad));
           video.addEventListener('canplay', ok);
@@ -246,7 +270,7 @@ export function load(video: HTMLVideoElement, late = 0): Promise<void> {
           video.load();
         }),
     );
-  const ready = attempt(0);
+  const ready = attempt();
   wanted.set(video, { ready, job });
   return ready;
 }
