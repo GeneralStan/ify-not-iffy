@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
+import preloadModules from './scripts/preload-modules.mjs';
 
 // Static output deploys to Vercel or Netlify without an adapter.
 export default defineConfig({
@@ -9,7 +10,7 @@ export default defineConfig({
   site: 'https://www.ifynotiffy.com',
   base: '/',
   output: 'static',
-  integrations: [mdx(), react()],
+  integrations: [mdx(), react(), preloadModules()],
   // The Leta components (step 1.0 light/dark compare) import CSS and fonts from their packages,
   // so the server render bundles them instead of loading them from node_modules.
   vite: {

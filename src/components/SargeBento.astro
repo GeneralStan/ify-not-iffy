@@ -36,7 +36,8 @@ const columns = [
 </div>
 
 <script>
-  import { cancel, load, painted, release, startOrAsk } from '../scripts/clips';
+  import { cancel, load, painted, release, startOrAsk, whenNear } from '../scripts/clips';
+  import { skipOpening, spare } from '../scripts/connection';
   /* Side by side the four cards are one group: they wait until every clip can play, start together, and
      each lap of the loop is kept on the first card's clock. Stacked on a phone each card is its own group.
      Paused off screen and in a hidden tab. Reduced motion (or no video) leaves the posters. */
@@ -75,7 +76,10 @@ const columns = [
     let grace = 0;
     async function start() {
       stage = 'loading';
+      if (skipOpening(visible)) return skip();
       watchGrace();
+      // Asked for one after the other, each would wait its turn and then for the server.
+      if (spare() > 1) loops.forEach((video) => load(video, 1).catch(() => {}));
       try {
         await Promise.all(enters.map((video) => load(video)));
       } catch {
@@ -194,12 +198,11 @@ const columns = [
       groups.forEach((members) => {
         const play = group(members);
         const seen = new Set<Element>();
-        const near = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && (near.disconnect(), play.load()), { rootMargin: '100% 0px' });
         const view = new IntersectionObserver((entries) => {
           entries.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
           play.show(seen.size > 0);
         }, { threshold: 0.25 });
-        members.forEach((card) => (near.observe(card), view.observe(card)));
+        members.forEach((card) => (whenNear(card, () => play.load()), view.observe(card)));
       });
     });
   }

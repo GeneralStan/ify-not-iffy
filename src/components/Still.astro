@@ -2,13 +2,13 @@
 /** A clip's finished picture, with its blurred preview behind it until it loads. Phones get a smaller file. */
 import BlurUp from './BlurUp.astro';
 import { asset, phoneStill } from '../lib/media';
-interface Props { src: string; width?: string; height?: number }
-const { src, width, height } = Astro.props;
+interface Props { src: string; width?: string; height?: number; first?: boolean }
+const { src, width, height, first = false } = Astro.props;
 const phone = phoneStill(src);
 ---
 
 <BlurUp src={src} />
 <picture>
   {phone && <source media="(max-width: 767px)" srcset={phone} />}
-  <img src={asset(src)} alt="" loading="lazy" decoding="async" draggable="false" width={width} height={height} />
+  <img src={asset(src)} alt="" loading={first ? 'eager' : 'lazy'} fetchpriority={first ? 'high' : undefined} decoding="async" draggable="false" width={width} height={height} />
 </picture>

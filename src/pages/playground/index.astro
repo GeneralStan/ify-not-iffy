@@ -120,13 +120,13 @@ const grouped = rows.map((row) => {
                           {piece.hold ? (
                             <HoldVideo {...piece.video} hold={piece.hold} />
                           ) : (
-                            <SafeVideo {...piece.video} />
+                            <SafeVideo {...piece.video} first={index === 0} />
                           )}
                         </Device>
                       </span>
                     )}
                     {piece.video && !piece.device && (
-                      <SafeVideo {...piece.video} />
+                      <SafeVideo {...piece.video} first={index === 0} />
                     )}
                   </span>
                 </span>}

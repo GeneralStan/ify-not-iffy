@@ -4,17 +4,17 @@
     the poster goes once the clip shows, or it would be seen through it. */
 import Still from './Still.astro';
 import { asset } from '../lib/media';
-interface Props { src: string; webm: string; poster: string }
-const { src, webm, poster } = Astro.props;
+interface Props { src: string; webm: string; poster: string; first?: boolean }
+const { src, webm, poster, first } = Astro.props;
 ---
 
 <span class="safe-video" data-safe-video>
-  <Still src={poster} />
+  <Still src={poster} first={first} />
   <video class="clip" data-files={JSON.stringify({ full: { hevc: asset(src), vp9: asset(webm) } })} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
 </span>
 
 <script>
-  import { load, painted, startOrAsk } from '../scripts/clips';
+  import { load, painted, startOrAsk, whenNear } from '../scripts/clips';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   function bind(root: HTMLElement) {
     if (root.dataset.bound !== undefined) return;
@@ -33,8 +33,7 @@ const { src, webm, poster } = Astro.props;
         .catch(() => undefined);
     };
     const begin = () => load(video).then(() => ((ready = true), sync()), () => {});
-    const near = new IntersectionObserver(([e]) => e.isIntersecting && (near.disconnect(), startOrAsk(root, begin)), { rootMargin: '100% 0px' });
-    near.observe(root);
+    whenNear(root, () => startOrAsk(root, begin));
     new IntersectionObserver(([e]) => ((seen = e.isIntersecting), sync())).observe(root);
     document.addEventListener('visibilitychange', sync);
   }

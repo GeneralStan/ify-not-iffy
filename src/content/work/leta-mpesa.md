@@ -8,6 +8,7 @@ order: 2
 tags:
   - Leta Technologies
   - Mobile
+  - B2B & B2C
 facts:
   role: Lead Product Designer
   platform: Mobile

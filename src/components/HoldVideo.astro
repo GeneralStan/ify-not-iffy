@@ -13,7 +13,7 @@ const files = JSON.stringify(clipFiles(src.replace(/\.mp4$/, '')));
 <video class="clip" data-hold-video={hold} data-files={files} muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
 
 <script>
-  import { load, painted, startOrAsk } from '../scripts/clips';
+  import { load, painted, startOrAsk, whenNear } from '../scripts/clips';
   function bind(video: HTMLVideoElement) {
     if (video.dataset.bound !== undefined) return;
     video.dataset.bound = '';
@@ -25,14 +25,17 @@ const files = JSON.stringify(clipFiles(src.replace(/\.mp4$/, '')));
       video.pause();
       if (video.readyState > 0 && video.currentTime !== 0) video.currentTime = 0;
     };
+    let since = 0; // in view, its still showing, while the clip was on its way: that counts towards the hold
     const wait = () => {
+      const left = since ? Math.max(0, hold - (performance.now() - since)) : hold;
+      since = 0;
       state = 'holding';
       rewind();
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         state = 'playing';
         video.play().then(() => painted(video)).then(() => !video.paused && video.classList.add('is-on')).catch(() => undefined);
-      }, hold);
+      }, left);
     };
     const leave = () => {
       state = 'away';
@@ -42,7 +45,7 @@ const files = JSON.stringify(clipFiles(src.replace(/\.mp4$/, '')));
     let shown = 0; // how much of it (or of the screen, if that is smaller) shows: 0 to 1
     let ready = false;
     const look = () => {
-      if (!ready) return;
+      if (!ready) return void (shown < 0.6 || document.hidden ? (since = 0) : (since ||= performance.now()));
       if (shown === 0) return leave();
       if (document.hidden) {
         window.clearTimeout(timer);
@@ -64,7 +67,7 @@ const files = JSON.stringify(clipFiles(src.replace(/\.mp4$/, '')));
       { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
     ).observe(video);
     const begin = () => load(video).then(() => ((ready = true), look()), () => {});
-    new IntersectionObserver(([e], io) => e.isIntersecting && (io.disconnect(), startOrAsk(video, begin)), { rootMargin: '100% 0px' }).observe(video);
+    whenNear(video, () => startOrAsk(video, begin));
     document.addEventListener('visibilitychange', look);
   }
   const all = () => document.querySelectorAll<HTMLVideoElement>('[data-hold-video]').forEach(bind);

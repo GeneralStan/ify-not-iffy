@@ -1,7 +1,7 @@
 /** Clips for the Playground on any connection. A clip is fetched whole before it plays, so it never stalls half way;
     one at a time, nearest to the screen first, after the pictures. A dropped download carries on from where it
     stopped, and a finished one is kept on the device. docs/slow-connections.md. */
-import { isFast, isModest, isSlow, lanes, meter, pause } from './connection';
+import { carrying, isFar, isFast, isKnown, isModest, isSlow, lanes, meter, pause, rate, spare, wait, waited, waiting } from './connection';
 import { picturesFirst, picturesPending } from './pictures';
 import type { Encodings } from '../lib/media';
 
@@ -112,7 +112,7 @@ async function keep(url: string, blob: Blob) {
 
 class Gone extends Error {}
 
-async function download(url: string, stop: AbortSignal, near: Element): Promise<Blob> {
+async function download(url: string, stop: AbortSignal, near: Element, job: Job): Promise<Blob> {
   const ready = done.get(url);
   if (ready) return ready;
   const kept = await stored(url);
@@ -130,9 +130,16 @@ async function download(url: string, stop: AbortSignal, near: Element): Promise<
     let quiet = window.setTimeout(cut, 20_000);
     const before = part.got;
     let count: ReturnType<typeof meter> | undefined;
+    const asked = performance.now();
+    const alone = !carrying();
+    // A long silence is a far-away server: more can be asked for meanwhile.
+    const hush = window.setInterval(() => (waiting(performance.now() - asked), widen(), void pump()), 600);
     try {
       const response = await fetch(url, { headers: part.got ? { Range: `bytes=${part.got}-` } : {}, signal: line.signal, // On screen it goes ahead of pictures further down the page, which browsers fetch early; else after them.
-        priority: distance(near) ? 'low' : 'high' });
+        priority: distance(near) || picturesPending() ? 'low' : 'high' });
+      window.clearInterval(hush);
+      waited(performance.now() - asked, alone && !carrying());
+      widen();
       if (response.status === 404 || response.status === 403) throw new Gone();
       if (response.status === 416) throw ((part.bytes = []), (part.got = 0), new Error('range'));
       if (!response.ok || !response.body) throw new Error(String(response.status));
@@ -140,6 +147,7 @@ async function download(url: string, stop: AbortSignal, near: Element): Promise<
       const total = response.status === 206 ? Number(response.headers.get('Content-Range')?.split('/')[1]) : Number(response.headers.get('Content-Length'));
       const reader = response.body.getReader();
       count = meter();
+      job.left = () => (total || 600_000) - part.got;
       for (;;) {
         const { value, done: end } = await reader.read();
         if (end) break;
@@ -162,6 +170,8 @@ async function download(url: string, stop: AbortSignal, near: Element): Promise<
       await pause(tries);
     } finally {
       count?.();
+      job.left = undefined;
+      window.clearInterval(hush);
       window.clearTimeout(quiet);
       stop.removeEventListener('abort', cut);
     }
@@ -178,6 +188,9 @@ interface Job {
   reject: (error: unknown) => void;
   bad: Set<string>; // addresses that are gone or won't play here
   url?: string; // the one being fetched; kept if it's put off, so what has arrived counts
+  began?: number;
+  cuts?: number;
+  left?: () => number; // bytes still to come, once it is arriving
 }
 const jobs: Job[] = [];
 const running = new Set<Job>();
@@ -194,29 +207,44 @@ const rank = (job: Job) => {
   return box.width ? Math.abs(box.top + box.height / 2 - innerHeight / 2) + job.late * 8 : 1e9;
 };
 
-let waiting = false;
+/** Putting a download off means asking again later. With a long wait that's only for one that isn't on screen, and has
+    either just been asked for (once) or would hold the line for much longer than the wait. */
+const putOff = (job: Job) => {
+  if (isFar()) {
+    const fresh = performance.now() - (job.began ?? 0) < 400 && !job.cuts;
+    const long = job.left && (job.left() * 8000) / (rate() || 1_000_000) > wait() * 3;
+    if (!distance(job.near) || !(fresh || long)) return;
+    job.cuts = (job.cuts ?? 0) + 1;
+  }
+  job.stop?.abort('later');
+};
+/** Pictures go first, unless waiting for answers leaves the line idle: then both are asked for at once. */
+const turn = () => picturesFirst(8000, () => isKnown() && (spare() > 0 || (isFar() && rate() > 600_000)));
+
+let pumping = false;
 async function pump() {
-  if (waiting) return;
-  waiting = true;
+  if (pumping) return;
+  pumping = true;
   // Pictures near the screen go ahead of a clip already on its way, unless there is room for both.
-  if (!isFast() && picturesPending()) for (const job of running) job.stop?.abort('later');
-  await picturesFirst();
-  waiting = false;
+  if (!isFast() && picturesPending()) for (const job of running) putOff(job);
+  await turn();
+  pumping = false;
   jobs.sort((a, b) => rank(a) - rank(b));
   // What is being looked at goes ahead of a download that isn't; what that one has so far is kept.
   if (jobs[0] && distance(jobs[0].near) === 0 && !isFast())
-    for (const job of running) if (rank(job) > rank(jobs[0]) + innerHeight * 0.2) job.stop?.abort('later');
+    for (const job of running) if (rank(job) > rank(jobs[0]) + innerHeight * 0.2) putOff(job);
   while (jobs.length && running.size < lanes()) void run(jobs.shift()!);
 }
 
 async function run(job: Job) {
   running.add(job);
+  job.began = performance.now();
   job.stop = new AbortController();
   const { signal } = job.stop;
   try {
     if (!job.url || job.bad.has(job.url)) job.url = (await addresses(job.files)).find((url) => !job.bad.has(url));
     if (!job.url) throw new Error('none plays here');
-    job.resolve(await download(job.url, signal, job.near));
+    job.resolve(await download(job.url, signal, job.near, job));
   } catch (error) {
     if (signal.aborted && signal.reason === 'later') jobs.push(job);
     else if (signal.aborted) job.reject(error);
@@ -304,11 +332,44 @@ export const painted = (video: HTMLVideoElement) =>
     window.setTimeout(resolve, 500);
   });
 
+/* ----- When to start ----- */
+const upcoming = new Map<Element, () => void>();
+let reach = 1; // screens ahead
+let watcher: IntersectionObserver | undefined;
+const watch = () => {
+  watcher?.disconnect();
+  watcher = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        const go = upcoming.get(e.target);
+        upcoming.delete(e.target);
+        watcher!.unobserve(e.target);
+        go?.();
+      }),
+    { rootMargin: `${reach * 100}% 0px` },
+  );
+  upcoming.forEach((_, el) => watcher!.observe(el));
+};
+/** A long wait for every answer: look three screens ahead instead of one. */
+function widen() {
+  if (reach === 3 || !isFar() || spare() < 2) return;
+  reach = 3;
+  if (watcher) watch();
+}
+/** Call `go` once, when the element is close enough that its clips should be on their way. */
+export function whenNear(el: Element, go: () => void) {
+  upcoming.set(el, go);
+  widen();
+  if (watcher) watcher.observe(el);
+  else watch();
+}
+
 /* ----- Slow mode: a tile's clips wait for a tap ----- */
 const asked = new WeakMap<Element, { go: (() => void)[]; on: boolean }>();
 /** Start now, or put a play button on the tile if the connection is too slow (or data saver is on). */
 export async function startOrAsk(el: Element, go: () => void) {
-  await picturesFirst();
+  await turn();
   const tile = el.closest('[data-play-tile]');
   if (!tile || !isSlow()) return go();
   let ask = asked.get(tile);

@@ -20,7 +20,8 @@ const files = (clip: string) => JSON.stringify(clipFiles(`${at}-${clip}`));
 </span>
 
 <script>
-  import { cancel, load, painted, release, startOrAsk } from '../scripts/clips';
+  import { cancel, load, painted, release, startOrAsk, whenNear } from '../scripts/clips';
+  import { skipOpening, spare } from '../scripts/connection';
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   /** How long a frame on screen waits for its opening before the loop is fetched instead. */
   const GRACE = 700;
@@ -64,7 +65,9 @@ const files = (clip: string) => JSON.stringify(clipFiles(`${at}-${clip}`));
     function begin() {
       if (begun) return;
       begun = true;
-      if (!enter) return void useLoop(true);
+      if (!enter || skipOpening(seen)) return void ((late = true), useLoop(true));
+      // Asked for one after the other, each would wait its turn and then for the server.
+      if (spare() > 1) load(loop, 1).catch(() => {});
       load(enter).then(
         () => {
           if (late) return;
@@ -90,8 +93,7 @@ const files = (clip: string) => JSON.stringify(clipFiles(`${at}-${clip}`));
         useLoop(true);
       }, GRACE);
 
-    const near = new IntersectionObserver(([e]) => e.isIntersecting && (near.disconnect(), startOrAsk(root, begin)), { rootMargin: '100% 0px' });
-    near.observe(root);
+    whenNear(root, () => startOrAsk(root, begin));
     new IntersectionObserver(([e]) => {
       const was = seen;
       seen = e.intersectionRatio >= 0.2;

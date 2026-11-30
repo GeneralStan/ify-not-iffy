@@ -47,9 +47,9 @@ export function picturesPending(): boolean {
     return box.width > 0 && box.bottom > -innerHeight * 0.5 && box.top < innerHeight * 1.5;
   });
 }
-export async function picturesFirst(cap = 8000): Promise<void> {
+export async function picturesFirst(cap = 8000, unless = () => false): Promise<void> {
   const until = performance.now() + cap;
-  while (picturesPending() && performance.now() < until) await new Promise((r) => window.setTimeout(r, 120));
+  while (picturesPending() && !unless() && performance.now() < until) await new Promise((r) => window.setTimeout(r, 120));
 }
 
 document.addEventListener('error', (e) => e.target instanceof HTMLImageElement && void retry(e.target), true);
