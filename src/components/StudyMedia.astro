@@ -190,8 +190,9 @@ const mediaPoster = poster ? withBase(poster) : undefined;
             poster={mediaPoster}
             aria-label={alt || undefined}
           >
-            {mediaWebm && <source src={mediaWebm} type="video/webm" />}
+            {/* MP4 first: see the note on sources below. */}
             <source src={mediaSrc} type="video/mp4" />
+            {mediaWebm && <source src={mediaWebm} type="video/webm" />}
           </video>
         </BrowserFrame>
       </div>
@@ -211,11 +212,14 @@ const mediaPoster = poster ? withBase(poster) : undefined;
           poster={mediaPoster}
           aria-label={alt || undefined}
         >
-          {mediaWebm && <source src={mediaWebm} type="video/webm" />}
+          {/* Sources: the MP4 (H.264, index at the front) goes first, so every browser streams it. Our
+              WebMs keep their index at the end: on the live site (GitHub Pages, which sends files in
+              ranges) Chrome, Brave and Arc read the start, jump to the end for the index, and the
+              request for the rest is cancelled and never retried, so a WebM over about a megabyte
+              stalls on its first frame. The MP4s are also as small or smaller. The WebM stays as a
+              fallback for a browser without H.264. */}
           <source src={mediaSrc} type="video/mp4" />
-          {/* Clips with a transparent background ship as VP9-with-alpha WebM (Chrome, Firefox) and
-              HEVC-with-alpha MP4 (Safari). Safari also plays the WebM but drops its alpha, so the
-              script below removes the WebM source there. */}
+          {mediaWebm && <source src={mediaWebm} type="video/webm" />}
         </video>
       </>
     )

@@ -1136,8 +1136,9 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
 }
 
 /* Results / Feedback (4192:24889): quote cards in two columns 32 apart, each Stone/50 with the
-   Alpha/Border/Outline edge, radius 8, 32 padding, the quote (H3 Stone/900, 373 max) centred
-   vertically, 208 tall. Phones: one column, 24 padding, 16 apart. */
+   Alpha/Border/Outline edge, radius 8, 32 padding, 208 tall. The quote (H3 Stone/900) spans the card
+   edge to edge inside the padding and is centred both ways, at every width (owner, Dec 1).
+   Phones: one column, 24 padding, 16 apart. */
 .case-said {
   width: 100%;
   display: flex;
@@ -1171,19 +1172,20 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
 }
 
 .case-said__quote {
-  /* Figma Feedback (4192:24967): the quote fills its card, left-aligned. */
   margin: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 16px;
-  text-align: left;
+  text-align: center;
 }
 
 .case-said__text {
   margin: 0;
   color: var(--color-stone-900);
-  text-wrap: wrap; /* not pretty: it breaks early and leaves the card's right side empty on phones */
+  width: 100%;
+  text-wrap: wrap; /* lines run the card's full width; balance and pretty break early and leave gaps */
 }
 
 .case-said__by {
