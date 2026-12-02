@@ -24,6 +24,7 @@ import '@leta-io/design-tokens/text-styles.css';
 import '@leta-io/design-tokens/dark-elevation.css';
 import '@fontsource-variable/inter/opsz.css';
 import ImageCompare from './ui/image-compare';
+import './LetaThemeCompare.css';
 
 /**
  * Step 1.0, "Drag the handle" (Figma 4257:35298): the same four Leta components in light mode and
@@ -34,56 +35,38 @@ import ImageCompare from './ui/image-compare';
 const W = 1024;
 const H = 400;
 
-/** Where each piece sits in the Figma box (x, y, width): each is scaled to fit its width. */
-const SLOTS = {
-  menu: { x: 76, y: 18, w: 210 },
-  tooltip: { x: 330, y: 18, w: 256 },
-  driver: { x: 298, y: 194, w: 310 },
-  dialog: { x: 620, y: 18, w: 328 },
+/**
+ * Where each piece sits in the Figma box (x, y, width), and the width it renders at on its own.
+ * Phones get a 1024 x 700 frame with the same pieces in two columns.
+ *
+ * The layout is all CSS (LetaThemeCompare.css): the scale that fits each piece to its slot is fixed,
+ * and the scene is scaled to the box with container units. So the first frame, drawn before the
+ * script arrives, is already laid out at the right size for a phone or a desktop; the script only
+ * makes the handle draggable. (Measuring in JS left phones on a full-size, cropped scene until the
+ * ~280 KB bundle had loaded.)
+ */
+const PIECES = {
+  menu: { natural: 220, desk: { x: 76, y: 18, w: 210 }, phone: { x: 44, y: 106, w: 360 } },
+  tooltip: { natural: 256, desk: { x: 330, y: 18, w: 256 }, phone: { x: 444, y: 20, w: 290 } },
+  driver: { natural: 360, desk: { x: 298, y: 194, w: 310 }, phone: { x: 444, y: 178, w: 480 } },
+  dialog: { natural: 512, desk: { x: 620, y: 18, w: 328 }, phone: { x: 444, y: 482, w: 536 } },
 } as const;
 
-/** Phones: the frame is 1024 x 700, with the same pieces in two columns. */
-const PHONE_H = 700;
-const PHONE_SLOTS = {
-  menu: { x: 44, y: 106, w: 360 },
-  tooltip: { x: 444, y: 20, w: 290 },
-  driver: { x: 444, y: 178, w: 480 },
-  dialog: { x: 444, y: 482, w: 536 },
-} as const;
-
-function usePhone() {
-  const [phone, setPhone] = React.useState(false);
-  React.useEffect(() => {
-    const query = window.matchMedia('(max-width: 767px)');
-    const read = () => setPhone(query.matches);
-    read();
-    query.addEventListener('change', read);
-    return () => query.removeEventListener('change', read);
-  }, []);
-  return phone;
-}
-
-/** Places a component at its natural size and scales it to the slot width. */
-function Fit({ slot, children }: { slot: { x: number; y: number; w: number }; children: React.ReactNode }) {
-  const inner = React.useRef<HTMLDivElement>(null);
-  const [scale, setScale] = React.useState(1);
-  React.useLayoutEffect(() => {
-    const node = inner.current;
-    if (!node) return;
-    const measure = () => {
-      const natural = node.offsetWidth;
-      if (natural) setScale(slot.w / natural);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [slot.w]);
+/** Places a component at its natural size, scaled to its slot (desktop or phone, by media query). */
+function Fit({ piece, children }: { piece: (typeof PIECES)[keyof typeof PIECES]; children: React.ReactNode }) {
+  const { natural, desk, phone } = piece;
+  const vars = {
+    '--x': `${desk.x}px`,
+    '--y': `${desk.y}px`,
+    '--s': desk.w / natural,
+    '--px': `${phone.x}px`,
+    '--py': `${phone.y}px`,
+    '--ps': phone.w / natural,
+    '--w': `${natural}px`,
+  } as React.CSSProperties;
   return (
-    <div style={{ position: 'absolute', left: slot.x, top: slot.y, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-      <div ref={inner} style={{ width: 'max-content' }}>
-        {children}
-      </div>
+    <div className="ltc-fit" style={vars}>
+      {children}
     </div>
   );
 }
@@ -298,81 +281,44 @@ function RescheduleDialog() {
   );
 }
 
-/** One full scene in one theme, at the Figma box size. */
-function Scene({ theme, phone }: { theme: 'light' | 'dark'; phone: boolean }) {
+/** One full scene in one theme, at the Figma box size (1024 x 400, or 1024 x 700 on phones). */
+function Scene({ theme }: { theme: 'light' | 'dark' }) {
   return (
-    <div
-      data-theme={theme}
-      aria-hidden="true"
-      inert
-      style={{
-        position: 'absolute',
-        inset: 0,
-        width: W,
-        height: phone ? PHONE_H : H,
+    <div className="ltc-box">
+      <div
+        className="ltc-scene"
+        data-theme={theme}
+        aria-hidden="true"
+        inert
         // BG default: white in light mode, black in dark mode.
-        background: 'var(--surface-neutral-bg-default)',
-        fontFamily: 'var(--inter-family)',
-        pointerEvents: 'none',
-        overflow: 'hidden',
-      }}
-    >
-      <Fit slot={phone ? PHONE_SLOTS.menu : SLOTS.menu}>
-        <RowMenu />
-      </Fit>
-      <Fit slot={phone ? PHONE_SLOTS.tooltip : SLOTS.tooltip}>
-        <DelayedTip />
-      </Fit>
-      <Fit slot={phone ? PHONE_SLOTS.driver : SLOTS.driver}>
-        <DriverCard />
-      </Fit>
-      <Fit slot={phone ? PHONE_SLOTS.dialog : SLOTS.dialog}>
-        <RescheduleDialog />
-      </Fit>
-    </div>
-  );
-}
-
-/** Scales the 1024 x 400 scene to the width it is given. */
-function Scaled({ height, children }: { height: number; children: React.ReactNode }) {
-  const box = React.useRef<HTMLDivElement>(null);
-  const [scale, setScale] = React.useState(1);
-  React.useLayoutEffect(() => {
-    const node = box.current;
-    if (!node) return;
-    const measure = () => setScale(node.clientWidth / W);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={box} style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', top: 0, left: 0, width: W, height, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-        {children}
+        style={{ background: 'var(--surface-neutral-bg-default)', fontFamily: 'var(--inter-family)' }}
+      >
+        <Fit piece={PIECES.menu}>
+          <RowMenu />
+        </Fit>
+        <Fit piece={PIECES.tooltip}>
+          <DelayedTip />
+        </Fit>
+        <Fit piece={PIECES.driver}>
+          <DriverCard />
+        </Fit>
+        <Fit piece={PIECES.dialog}>
+          <RescheduleDialog />
+        </Fit>
       </div>
     </div>
   );
 }
 
 export default function LetaThemeCompare() {
-  const phone = usePhone();
-  const height = phone ? PHONE_H : H;
   return (
     <ImageCompare
-      before={
-        <Scaled height={height}>
-          <Scene theme="light" phone={phone} />
-        </Scaled>
-      }
-      after={
-        <Scaled height={height}>
-          <Scene theme="dark" phone={phone} />
-        </Scaled>
-      }
+      before={<Scene theme="light" />}
+      after={<Scene theme="dark" />}
       labels={['Light', 'Dark']}
       label="Leta components, light and dark mode"
-      aspectRatio={`${W} / ${height}`}
+      // The case study's frame sets the real height (1024 x 400, or 1024 x 700 on phones).
+      aspectRatio={`${W} / ${H}`}
       className="leta-theme-compare"
     />
   );

@@ -170,7 +170,12 @@ const mediaPoster = poster ? withBase(poster) : undefined;
     )
   }
   {
-    kind === 'compare' && <LetaThemeCompare client:visible />
+    kind === 'compare' && (
+      // Load the slider's script once the page is idle, not when it scrolls into view, so the handle
+      // already works when it gets there. (client:visible's rootMargin can't look ahead here: the case
+      // study scrolls inside its sheet, which clips the box until it is on screen.)
+      <LetaThemeCompare client:idle />
+    )
   }
   {
     framedVideo && mediaSrc && (
@@ -477,7 +482,7 @@ const mediaPoster = poster ? withBase(poster) : undefined;
     }
   }
 
-  /* Light/dark compare (Figma 4257:35298): fills the 1024 x 400 box at every width. */
+  /* Light/dark compare (Figma 4257:35298): fills the case study's box (1024 x 400, 1024 x 700 on phones). */
   .study-media--compare {
     display: block;
   }

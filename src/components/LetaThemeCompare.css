@@ -1,0 +1,43 @@
+/* LetaThemeCompare layout, in CSS so the server-rendered first frame is already right. */
+
+/* The box each theme's scene is scaled into. */
+.ltc-box {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+/* The scene at the Figma size, scaled to the box: tan(atan2(a, b)) is a / b as a plain number. */
+.ltc-scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  height: 400px;
+  overflow: hidden;
+  pointer-events: none;
+  transform: scale(tan(atan2(100cqw, 1024px)));
+  transform-origin: top left;
+}
+
+.ltc-fit {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  transform: scale(var(--s));
+  transform-origin: top left;
+}
+
+@media (max-width: 767px) {
+  .ltc-scene {
+    height: 700px;
+  }
+
+  .ltc-fit {
+    left: var(--px);
+    top: var(--py);
+    transform: scale(var(--ps));
+  }
+}
