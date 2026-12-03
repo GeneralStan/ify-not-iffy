@@ -16,7 +16,8 @@ import { aboutIntro, aboutStrip, experience } from '../../data/about';
     </header>
 
     <!-- The row drifts left to right in an endless loop (three copies of the six photos, so the
-         screen is always covered); it pauses while a pointer or finger is on it. -->
+         screen is always covered) along an arc, dipping towards the edges (src/scripts/about-arc.ts);
+         it pauses while a pointer or finger is on it. Without the script it drifts as a straight row. -->
     <div class="about-strip" aria-hidden="true" data-about-strip>
       <div class="about-strip__track">
         {
@@ -41,7 +42,14 @@ import { aboutIntro, aboutStrip, experience } from '../../data/about';
       <div class="about-copy">
         {
           aboutIntro.paragraphs.map((text) => (
-            <p class="about-copy__p text-h3" data-reveal="rise">{text}</p>
+            <p class="about-copy__p text-body-lg" data-reveal="rise">
+              {text.split('\n').map((line, i) => (
+                <>
+                  {i > 0 && <br />}
+                  {line}
+                </>
+              ))}
+            </p>
           ))
         }
       </div>
@@ -78,11 +86,8 @@ import { aboutIntro, aboutStrip, experience } from '../../data/about';
 </SiteLayout>
 
 <script>
-  /* Touch has no hover: hold a finger on the row to pause it (pointer hover pauses it in CSS). */
+  import { startAboutArc } from '../../scripts/about-arc';
+
   const strip = document.querySelector<HTMLElement>('[data-about-strip]');
-  if (strip) {
-    const hold = (on: boolean) => () => strip.classList.toggle('is-held', on);
-    strip.addEventListener('pointerdown', hold(true));
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => strip.addEventListener(type, hold(false)));
-  }
+  if (strip) startAboutArc(strip);
 </script>

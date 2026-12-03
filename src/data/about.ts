@@ -1,6 +1,7 @@
 /**
- * About page content (Figma "About" 4026:791, body 4026:825).
- * Copy is taken from Figma; hard line breaks there were only for layout and are dropped.
+ * About page content (Figma "About (Dec 3)" 4177:22973).
+ * Copy is taken from Figma. Hard line breaks there were only for layout and are dropped, except the
+ * one between the first paragraph's two sentences (written as \n).
  */
 
 type Photo =
@@ -15,16 +16,16 @@ export const aboutIntro = {
   title: 'About Me',
   lead: 'At the intersection of creativity, strategy and people.',
   paragraphs: [
-    'I’m a multidisciplinary product designer with over 6 years of experience, embracing agentic tools & workflows to build and ship features that move the needle. I’m dedicated to creating deployable systems, developing strategies, and designing products and experiences that deliver results in complex environments.',
-    'I leverage research, creativity and an entrepreneurial mindset to uncover solutions that align with the needs of customers, products, and businesses. My strategy focuses on first-principles thinking, aiming to bring clarity to users, teams, and systems.',
+    'I’m a multidisciplinary product designer with over 6 years of experience, embracing agentic tools & workflows to build features that move the needle.\nI’m dedicated to designing products, strategy and experiences that deliver results in complex environments.',
+    'I leverage research, creativity and an entrepreneurial mindset to uncover solutions that align with the needs of customers, products, and businesses. My approach focuses on first-principles thinking, aiming to bring clarity to users, teams, and systems.',
     'Outside work, you’ll find me trying out new recipes in the kitchen, playing tennis or drawing illustrations.',
   ],
 };
 
 /**
- * The row of polaroids under the heading (Figma About 4068:7902, mobile 4074:8017), drifting left to
- * right in a loop: 98.8x120 cards about 126 apart on phones, 230x280 about 264 apart on desktop.
- * `rot` is each card's tilt.
+ * The polaroids under the heading (Figma About (Dec 3) 4177:22981), drifting left to right in a loop
+ * along an arc: level in the middle, dipping towards the edges (src/scripts/about-arc.ts).
+ * 98.8x120 cards 126 apart on phones, 230x280 about 274 apart on desktop. `rot` is each card's tilt.
  */
 export const aboutStrip: Array<{ photo: Photo; rot: number }> = [
   { photo: 'tennis-backhand', rot: 2.3 },

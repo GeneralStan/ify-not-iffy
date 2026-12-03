@@ -484,14 +484,24 @@
 }
 
 /* ===== About: intro with polaroids =====
-   Every size now has the same order (Figma About 4068:7902 desktop, 4074:8017 phones): heading, a row
-   of six polaroids drifting left to right in a loop, the copy, then Experience.
-   Desktop: heading 200 from the top (title and lead 16 apart), 56, a 302 tall row of 230x280 cards
-   about 264 apart running past both edges, 56, the copy (Heading/H3, 48 between paragraphs).
-   Phones and tablets: heading 100 from the top (title and lead 4 apart), 24, one row
-   of six polaroids running off both edges, 24, the copy in Body/Default (16 between paragraphs). */
+   Every size has the same order (Figma About (Dec 3) 4177:22973 desktop; phones follow it from
+   Mobile / About 4177:23112): heading, six polaroids drifting left to right along an arc, the copy,
+   then Experience.
+   Desktop: heading 200 from the top (title Neutral/950 and lead Neutral/700, 16 apart), 56, a 302
+   tall row of 230x280 cards about 274 apart running past both edges, its outer cards dipping below
+   it (src/scripts/about-arc.ts), 156, the copy (Body/Large Neutral/700, 16 between paragraphs).
+   Phones and tablets: heading 100 from the top (title and lead 4 apart), 24, the row with a shallower
+   dip, 72, the copy in Body/Default (16 between paragraphs). */
 .about {
   padding-top: 100px;
+}
+
+.about > .section-head .section-title {
+  color: var(--color-neutral-950);
+}
+
+.about > .section-head .section-lead {
+  color: var(--color-neutral-700);
 }
 
 .about > .section-head {
@@ -506,7 +516,8 @@
 .about-strip {
   position: relative;
   height: 129px;
-  margin-bottom: 24px;
+  /* Room for the arc's dip (about 56px at the screen edges) above the full-width copy. */
+  margin-bottom: 72px;
   /* Clip the sides only, so a hovered (1.1x) or tapped photo is not cut at the top or bottom. */
   overflow-x: clip;
   overflow-y: visible;
@@ -527,6 +538,11 @@
 .about-strip:hover .about-strip__track,
 .about-strip.is-held .about-strip__track {
   animation-play-state: paused;
+}
+
+/* The arc script moves the track itself (and pauses it on hover or hold). */
+.about-strip.is-arc .about-strip__track {
+  animation: none;
 }
 
 @keyframes about-drift {
@@ -571,7 +587,7 @@
 
 .about-copy__p {
   margin: 0;
-  color: var(--color-stone-800);
+  color: var(--color-neutral-700);
 }
 
 @media (max-width: 1023px) {
@@ -596,20 +612,21 @@
     width: min(433px, 100%);
   }
 
+  /* Figma puts the copy 100 lower than before (the arc's outer cards hang beside it): 56 + 100. */
   .about-strip {
     height: 302px;
-    margin-bottom: 56px;
+    margin-bottom: 156px;
   }
 
-  /* Six 264 slots per copy (1584). Starts 1800 left so screens up to ~3000 wide stay covered;
+  /* Six 274 slots per copy (1644). Starts 1800 left so screens up to ~3000 wide stay covered;
      the same speed as on phones (about 19px a second). */
   .about-strip__track {
     left: -1800px;
-    animation: about-drift-lg 84s linear infinite;
+    animation: about-drift-lg 87s linear infinite;
   }
 
   .about-strip__slot {
-    width: 264px;
+    width: 274px;
   }
 
   .about-strip .about-strip__photo {
@@ -617,19 +634,16 @@
     --pol-h: 457.2px;
   }
 
-  .about-copy {
-    gap: 48px;
-  }
 }
 
 @keyframes about-drift-lg {
   from { translate: 0 0; }
-  to { translate: 1584px 0; }
+  to { translate: 1644px 0; }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
   .about-strip__track {
-    left: calc(50% - 2376px);
+    left: calc(50% - 2466px);
   }
 }
 
@@ -704,9 +718,10 @@
   gap: 8px;
 }
 
+/* Figma 4177:23041: Heading/H3 Neutral/700. */
 .job__title {
   margin: 0;
-  color: var(--color-stone-950);
+  color: var(--color-neutral-700);
 }
 
 .job__note {
@@ -719,10 +734,10 @@
   letter-spacing: 0;
 }
 
-/* Meta/Medium, Stone/600. */
+/* Meta/Medium, Neutral/600. */
 .job__meta {
   margin: 0;
-  color: var(--color-stone-600);
+  color: var(--color-neutral-600);
 }
 
 .job__points {
@@ -732,7 +747,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  color: var(--color-stone-900);
+  color: var(--color-neutral-700);
 }
 
 .job__points li {
@@ -750,8 +765,9 @@
 @media (min-width: 1024px) {
   .experience {
     width: min(1250px, calc(100% - 64px));
-    /* Figma 4026:827: 120px from the end of the About copy to the Experience title. */
-    margin-top: 120px;
+    /* Figma 4177:22977: the copy sits in a 448 tall box, centred, then 120 to the Experience title:
+       220 from the end of the copy. */
+    margin-top: 220px;
     gap: 48px;
   }
 

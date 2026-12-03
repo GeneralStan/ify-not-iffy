@@ -52,8 +52,9 @@
 }
 
 /* ===== Hero copy (Figma Home 4068:6051; Mobile Hero 4068:7252) =====
-   Desktop 1440x800: first line 247 from the top, "Scroll to view work" 97 below the last line.
-   Mobile 390x500: first line 174 from the top, 68 to the scroll line. Fluid between. */
+   Desktop 1440x800: first line 247 from the top, "Scroll to view work" 74 below the last line (4447:3130).
+   Mobile 390x500: first line 174 from the top, 52 to the scroll line (the Mobile Hero's 68, scaled
+   by the same 74/97). Fluid between. */
 .hero-clip {
   min-height: clamp(500px, calc(500px + (100vw - 390px) * 0.285714), 800px);
 }
@@ -66,26 +67,29 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(68px, calc(68px + (100vw - 390px) * 0.027619), 97px);
+  gap: clamp(52px, calc(52px + (100vw - 390px) * 0.020952), 74px);
 }
 
-/* Display 56/64 on desktop; the Mobile Hero sets the lines at 40px, 44 apart. */
+/* Display 56/64 on desktop; the Mobile Hero sets the lines at 40px, 44 apart. "for complex problems"
+   is the longest line (514 wide at 56px, 9.18em), so on narrow phones the size also stays under the
+   screen width less the 16px gutters over 9.18: 39.4px at 393, 36px at 360, 31.5px at 320. */
 .hero-title {
   position: relative;
   margin: 0;
   text-align: center;
   font-family: var(--type-display-family);
   font-weight: 400;
-  font-size: clamp(40px, calc(40px + (100vw - 390px) * 0.015238), 56px);
+  font-size: min(clamp(40px, calc(40px + (100vw - 390px) * 0.015238), 56px), calc((100vw - 32px) * 0.109));
   line-height: clamp(44px, calc(44px + (100vw - 390px) * 0.019048), 64px);
   letter-spacing: -0.02em;
 }
 
-/* Each line is a centred row; runs sit 8 apart on desktop (4 on the Mobile Hero). */
+/* Each line is a centred row that never wraps; runs sit 8 apart on desktop (4 on the Mobile Hero). */
 .hero-line {
   display: flex;
   justify-content: center;
   gap: 0.143em;
+  white-space: nowrap;
 }
 
 .hero-word {
@@ -107,23 +111,20 @@
   color: #fdc45e;
 }
 
-/* Figma uses a raw #DA9BE5 here (no variable): a lilac between Plum/300 and Plum/400. */
+/* "products": Figma uses a raw #DA9BE5 (no variable), a lilac between Plum/300 and Plum/400. */
 .hero-title .lilac {
   color: #da9be5;
 }
 
-.hero-title .lime {
-  color: var(--color-lime-400);
-}
-
-/* At-sea polaroid on "experiences": the 74x83 card (Figma crops the middle 64.5% of the 512x576 PNG)
-   is centred 2px right of the word's left edge and 17.6px above the line, tilted 14deg. */
+/* At-sea polaroid on "experiences": the 74x83 card (Figma crops the middle 64.5% of the 512x576 PNG),
+   tilted 14deg. Figma 4447:3143 sits it 42px right of and 12px above where the three-line hero
+   (4094:794) had it: over "exp", centred 44px right of the word's left edge. */
 .hero-polaroid {
   --pol-w: 2.051em;
   --pol-h: 2.308em;
   --pol-rotate: 14deg;
-  left: -0.99em;
-  top: -1.468em;
+  left: -0.24em;
+  top: -1.682em;
 }
 
 /* Ampersand sticker by "build": 38x52, centred 30px left of the word and 43.5px below the line top,
@@ -140,7 +141,7 @@
   user-select: none;
 }
 
-/* Heading/H3 Stone/500 on desktop, Body/Large on the Mobile Hero. */
+/* Heading/H3 Stone/400 on desktop, Body/Large on the Mobile Hero. */
 .hero-scroll {
   position: relative;
   font-family: var(--type-body-family);
@@ -148,7 +149,7 @@
   line-height: clamp(24px, calc(24px + (100vw - 390px) * 0.007619), 32px);
   letter-spacing: -0.02em;
   margin: 0;
-  color: var(--color-stone-500);
+  color: var(--color-stone-400);
 }
 
 @media (max-width: 767px) {
@@ -156,11 +157,12 @@
     gap: 0.1em;
   }
 
+  /* The same move as on desktop (0.75em right, 0.214em up) from the Mobile Hero's place. */
   .hero-polaroid {
     --pol-w: 1.791em;
     --pol-h: 2.015em;
-    left: -0.328em;
-    top: -1.227em;
+    left: 0.422em;
+    top: -1.441em;
   }
 
   .hero-amp {
@@ -176,7 +178,7 @@
    BaseLayout.astro, which starts as soon as the display font is ready, 1.2s at most).
    html.intro-play: the sequence, all transform and opacity so it stays smooth on phones:
      0      the name and role, then the nav toolbar (60ms later), slide down from the top
-     280    the six runs rise one by one from a bottom-edge mask, 70ms apart
+     280    the five runs rise one by one from a bottom-edge mask, 70ms apart
      700    polaroid grows 0 → 120% → 100%
      1150   the hedges pop up from behind the hero's bottom edge, all at once
      1400   once every word has landed, the ampersand grows like the polaroid
@@ -667,13 +669,14 @@
   gap: 8px;
 }
 
-/* Meta/Medium, Neutral/700, 8 apart. */
+/* Meta/Medium, 8 apart. */
 .project-card__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 0;
-  color: var(--color-neutral-700);
+  /* Figma Case Study Card (4447:3111): Meta/Medium Neutral/600. */
+  color: var(--color-neutral-600);
 }
 
 /* Body/Large, Neutral/950. */
