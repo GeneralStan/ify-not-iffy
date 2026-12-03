@@ -496,14 +496,6 @@
   padding-top: 100px;
 }
 
-.about > .section-head .section-title {
-  color: var(--color-neutral-950);
-}
-
-.about > .section-head .section-lead {
-  color: var(--color-neutral-700);
-}
-
 .about > .section-head {
   gap: 4px;
   margin-bottom: 24px;
@@ -587,7 +579,8 @@
 
 .about-copy__p {
   margin: 0;
-  color: var(--color-neutral-700);
+  /* Figma 4177:23032-34: Body/Large Neutral/900. */
+  color: var(--color-neutral-900);
 }
 
 @media (max-width: 1023px) {
@@ -718,10 +711,10 @@
   gap: 8px;
 }
 
-/* Figma 4177:23041: Heading/H3 Neutral/700. */
+/* Figma 4177:23041: Heading/H3 Neutral/950. */
 .job__title {
   margin: 0;
-  color: var(--color-neutral-700);
+  color: var(--color-neutral-950);
 }
 
 .job__note {
@@ -747,7 +740,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  color: var(--color-neutral-700);
+  /* Body/Large Neutral/900. */
+  color: var(--color-neutral-900);
 }
 
 .job__points li {

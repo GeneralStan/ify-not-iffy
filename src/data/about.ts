@@ -17,7 +17,7 @@ export const aboutIntro = {
   lead: 'At the intersection of creativity, strategy and people.',
   paragraphs: [
     'I’m a multidisciplinary product designer with over 6 years of experience, embracing agentic tools & workflows to build features that move the needle.\nI’m dedicated to designing products, strategy and experiences that deliver results in complex environments.',
-    'I leverage research, creativity and an entrepreneurial mindset to uncover solutions that align with the needs of customers, products, and businesses. My approach focuses on first-principles thinking, aiming to bring clarity to users, teams, and systems.',
+    'I leverage research, creativity and an entrepreneurial mindset to uncover solutions that align with the needs of customers, products, and businesses. My approach focuses on first-principles thinking, aiming to bring clarity to users, teams and systems.',
     'Outside work, you’ll find me trying out new recipes in the kitchen, playing tennis or drawing illustrations.',
   ],
 };

@@ -500,6 +500,20 @@
   scroll-margin-top: 0;
 }
 
+/* Work, About and Playground page heads (Figma 4447:3107, 4177:22978): the title in Neutral/950
+   over a Neutral/700 lead. */
+.projects .section-title,
+.about > .section-head .section-title,
+.play-head .section-title {
+  color: var(--color-neutral-950);
+}
+
+.projects .section-lead,
+.about > .section-head .section-lead,
+.play-head .section-lead {
+  color: var(--color-neutral-700);
+}
+
 .projects-inner {
   width: min(1240px, calc(100% - 32px));
   margin-inline: auto;
