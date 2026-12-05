@@ -232,45 +232,12 @@ const mediaPoster = poster ? withBase(poster) : undefined;
 </div>
 
 <script>
-  /* Videos download only when they are about to scroll into view, play while visible and pause
-     when they leave (and never play with reduced motion: the still shows instead). */
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /* Videos download and play only while they are on screen, and pause when they leave.
+     Shared with the case-study sheet (src/scripts/lazy-video.ts). */
+  import { bindLazyVideos } from '../scripts/lazy-video';
 
-  // Safari (macOS and iOS, where every browser is WebKit) needs the HEVC MP4 for transparency.
-  const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent);
-
-  function bindVideos() {
-    const videos = document.querySelectorAll<HTMLVideoElement>('video[data-lazy-video]:not([data-bound])');
-    if (!videos.length) return;
-    if (webkit) videos.forEach((video) => video.querySelector('source[type="video/webm"]')?.remove());
-    if (!('IntersectionObserver' in window)) {
-      videos.forEach((video) => {
-        video.preload = 'auto';
-        if (!reduced.matches) video.play().catch(() => undefined);
-      });
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const video = entry.target as HTMLVideoElement;
-          if (entry.isIntersecting && !reduced.matches) {
-            video.preload = 'auto';
-            video.play().catch(() => undefined);
-          } else {
-            video.pause();
-          }
-        }
-      },
-      { rootMargin: '200px 0px' },
-    );
-    videos.forEach((video) => {
-      video.dataset.bound = '';
-      observer.observe(video);
-    });
-  }
-
-  bindVideos();
+  bindLazyVideos();
+  document.addEventListener('astro:page-load', () => bindLazyVideos());
 </script>
 
 <style>
