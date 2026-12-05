@@ -42,7 +42,7 @@
   border: 0;
   border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--color-neutral-950) 72%, transparent);
-  color: var(--color-lime-300);
+  color: var(--color-neutral-0);
   box-shadow: 0 4px 16px var(--color-shadow-25);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
