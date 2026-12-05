@@ -64,6 +64,62 @@ const HERO_BOX = '.case-hero__media .study-media--hero';
    overlay pre-blended over the page: Stone/950 at 20% over Stone/0. */
 const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 const themeDefault = themeMeta?.content ?? '';
+
+/** Analytics hooks (src/scripts/analytics.ts). Safe no-ops until PostHog loads. */
+let studyOpenedAt = 0;
+let studyMaxScroll = 0;
+let studyScrollEl: HTMLElement | null = null;
+let studyUrl = '';
+
+const studySlug = (url: string) => {
+  try {
+    const parts = new URL(url, location.href).pathname.split('/').filter(Boolean);
+    const work = parts.indexOf('work');
+    return (work >= 0 && parts[work + 1] ? parts[work + 1] : parts.at(-1)) || '';
+  } catch {
+    return '';
+  }
+};
+
+const scrollDepth = (el: HTMLElement | null) => {
+  if (!el) return 0;
+  const max = el.scrollHeight - el.clientHeight;
+  if (max <= 0) return 100;
+  return Math.max(0, Math.min(100, Math.round((el.scrollTop / max) * 100)));
+};
+
+const onStudyScroll = () => {
+  studyMaxScroll = Math.max(studyMaxScroll, scrollDepth(studyScrollEl));
+};
+
+const stopStudyScroll = () => {
+  studyScrollEl?.removeEventListener('scroll', onStudyScroll);
+  studyScrollEl = null;
+};
+
+const startStudyTracking = (url: string, scroll: HTMLElement | null) => {
+  stopStudyScroll();
+  studyUrl = url;
+  studyOpenedAt = Date.now();
+  studyScrollEl = scroll;
+  studyMaxScroll = scrollDepth(scroll);
+  scroll?.addEventListener('scroll', onStudyScroll, { passive: true });
+  window.dispatchEvent(new CustomEvent('ify:case-study-opened', { detail: { slug: studySlug(url) } }));
+};
+
+const emitStudyClosed = () => {
+  if (!studyOpenedAt) return;
+  onStudyScroll();
+  const detail = {
+    slug: studySlug(studyUrl),
+    time_open_ms: Date.now() - studyOpenedAt,
+    scroll_depth_percent: studyMaxScroll,
+  };
+  stopStudyScroll();
+  studyOpenedAt = 0;
+  window.dispatchEvent(new CustomEvent('ify:case-study-closed', { detail }));
+};
+
 const setTheme = (open: boolean) => themeMeta && (themeMeta.content = open ? '#CECDCA' : themeDefault);
 
 /* ---------- Fetch ahead: on hover (desktop) or touch (phones), before the click lands ---------- */
@@ -579,6 +635,7 @@ function wire(node: HTMLElement) {
   requestAnimationFrame(() => requestAnimationFrame(() => node.classList.add('is-open')));
   opened.then(() => sheet === node && !closing && node.classList.add('is-settled'));
   window.__ifyFocus?.(node.querySelector<HTMLElement>('.case-sheet__close'), node.querySelector<HTMLElement>('[data-sheet-scroll]'));
+  startStudyTracking(node.dataset.caseUrl ?? location.href, node.querySelector<HTMLElement>('[data-sheet-scroll]'));
   return opened;
 }
 
@@ -610,6 +667,7 @@ function close(fromHistory = false) {
   closing = true;
   const node = sheet;
   const scroll = node.querySelector<HTMLElement>('[data-sheet-scroll]');
+  emitStudyClosed();
   if (scroll) {
     scroll.querySelectorAll<HTMLVideoElement>('video').forEach((video) => video.pause());
     disconnectLazyVideos(scroll);
@@ -786,12 +844,14 @@ async function switchStudy(link: HTMLAnchorElement) {
   panel.insertBefore(leaving, scroll);
   leaving.scrollTop = from;
 
+  emitStudyClosed();
   fillFrom(doc, node, scroll);
   // The hero arrives with the page; only what is further down reveals on scroll.
   scroll.querySelectorAll('.case-hero__media [data-media-reveal]').forEach((media) => media.classList.add('is-in'));
   scroll.scrollTop = 0;
   history.replaceState(history.state, '', url);
   node.dataset.caseUrl = url;
+  startStudyTracking(url, scroll);
   scroll.focus({ preventScroll: true });
 
   if (!reduced.matches) {
