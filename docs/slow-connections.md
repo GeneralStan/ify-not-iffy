@@ -35,4 +35,4 @@ Use `EnterLoop`, `HoldVideo` or `SafeVideo` for clips (each shows a `Still` firs
 
 ## Not covered
 
-Case study pages get the picture retries, the script retries and the service worker, but their videos still load the old way (`StudyMedia.astro`).
+Case study pages get the picture retries, the script retries and the service worker. Their demo clips are animated images (`StudyMedia.astro`, `docs/animated-demos.md`), so they load like any picture.

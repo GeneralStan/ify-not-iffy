@@ -19,13 +19,10 @@
  *   only once the panel has stopped.
  * - The page underneath is not scroll-locked with overflow:hidden (that drops the scrollbar and
  *   reflows Home on desktop, and moves Safari's toolbar on iOS mid-slide). Instead the overlay
- *   swallows wheel and touch scrolling outside its own scroller. Home's videos and animations
- *   pause underneath, so the frosted backdrop is not re-blurred every frame.
+ *   swallows wheel and touch scrolling outside its own scroller.
  * - The card's image glides into the hero image box as the overlay opens, and back into the card
  *   as it closes (a fixed "ghost" copy above everything; see fly()).
  */
-
-import { bindLazyVideos, disconnectLazyVideos } from './lazy-video';
 
 const desktop = window.matchMedia('(min-width: 1024px)');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -55,7 +52,6 @@ let lastFocus: HTMLElement | null = null;
 let pageTitle = document.title;
 let tocCleanup: (() => void) | null = null;
 let ghost: Ghost | null = null;
-let pausedVideos: HTMLVideoElement[] = [];
 
 const exitMs = () => (reduced.matches ? 0 : PANEL_MS);
 const HERO_BOX = '.case-hero__media .study-media--hero';
@@ -182,23 +178,7 @@ function flyWindow(
   node.className = 'case-ghost case-ghost--window';
   node.setAttribute('aria-hidden', 'true');
   const copy = win.cloneNode(true) as HTMLElement;
-  // A copied <video> starts blank: paint the card's current frame into a canvas instead.
-  const video = win.querySelector('video');
-  const copyVideo = copy.querySelector('video');
-  if (video && copyVideo) {
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 1440;
-    canvas.height = video.videoHeight || 810;
-    try {
-      if (video.readyState >= 2) canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
-    } catch {
-      /* cross-origin or not ready: the poster below shows instead */
-    }
-    Object.assign(canvas.style, { display: 'block', width: '100%', height: 'auto' });
-    if (video.readyState < 2 && video.poster) canvas.style.background = `center / cover url("${video.poster}")`;
-    copyVideo.replaceWith(canvas);
-  }
-  copy.querySelector('.study-media__still')?.remove();
+  // An animated image copies as it is: the ghost's copy plays from its first frame.
   copy.style.position = 'absolute';
   node.append(copy);
   document.body.append(node);
@@ -518,19 +498,6 @@ function bindEdges(panel: HTMLElement) {
   return queue;
 }
 
-/* ---------- Keep Home still underneath ---------- */
-function holdHome(hold: boolean, overlay: HTMLElement | null) {
-  if (hold) {
-    pausedVideos = [...document.querySelectorAll<HTMLVideoElement>('video')].filter(
-      (video) => !video.paused && !overlay?.contains(video),
-    );
-    pausedVideos.forEach((video) => video.pause());
-  } else {
-    pausedVideos.forEach((video) => video.isConnected && video.play().catch(() => undefined));
-    pausedVideos = [];
-  }
-}
-
 /** Scrolling over the overlay never reaches Home: wheel and touch moves outside the sheet's own
     scroller are swallowed (the scroller itself has overscroll-behavior: contain). */
 function containScroll(node: HTMLElement) {
@@ -562,7 +529,6 @@ function wire(node: HTMLElement) {
   sheet = node;
   closing = false;
   root.classList.add('has-case-sheet');
-  holdHome(true, node);
   setTheme(true);
   window.__caseSheet = { open: true, close };
   node.querySelectorAll<HTMLElement>('[data-sheet-close]').forEach((control) =>
@@ -592,7 +558,6 @@ function finishClose() {
   sheet = null;
   closing = false;
   root.classList.remove('has-case-sheet');
-  holdHome(false, null);
   setTheme(false);
   if (window.__caseSheet) window.__caseSheet.open = false;
   if (wasStatic) {
@@ -609,11 +574,6 @@ function close(fromHistory = false) {
   if (!sheet || closing) return;
   closing = true;
   const node = sheet;
-  const scroll = node.querySelector<HTMLElement>('[data-sheet-scroll]');
-  if (scroll) {
-    scroll.querySelectorAll<HTMLVideoElement>('video').forEach((video) => video.pause());
-    disconnectLazyVideos(scroll);
-  }
   const isStatic = node.hasAttribute('data-case-static');
   const url = node.dataset.caseUrl ?? location.href;
   if (!fromHistory && !isStatic && history.state?.caseSheet) {
@@ -652,7 +612,6 @@ function fillFrom(doc: Document, node: HTMLElement, scroll: HTMLElement) {
   if (!layout) return false;
   node.setAttribute('aria-label', doc.title.split(' — ')[0] || 'Case study');
   document.title = doc.title;
-  disconnectLazyVideos(scroll);
   scroll.replaceChildren(document.importNode(layout, true));
   // Scripts inserted this way never run, and the layout carries Astro's island loader (the Leta
   // light/dark compare is a React island). Recreate each one so it runs and the island hydrates;
@@ -666,9 +625,6 @@ function fillFrom(doc: Document, node: HTMLElement, scroll: HTMLElement) {
   window.__ifySkeleton?.(scroll);
   window.__ifyMediaReveal?.(scroll);
   bindToc(scroll, scroll);
-  // Play only clips that are on screen in this scroller; the leftover play-everything call
-  // started all nine Leta demos at once and iOS could not keep up.
-  bindLazyVideos(scroll);
   return true;
 }
 
@@ -731,7 +687,8 @@ const pagerLink = (target: EventTarget | null) =>
 // Fetch ahead, hero image included, so the study slides in with its picture and not an empty box.
 const heroImages = new Map<string, Promise<unknown>>();
 function loadHero(doc: Document | null) {
-  const src = doc?.querySelector('.case-hero__media img')?.getAttribute('src');
+  // An animated hero (AVIF with a WebP fallback) loads itself; decoding the fallback here would fetch the bigger file.
+  const src = doc?.querySelector('.case-hero__media img:not(.study-media__animation)')?.getAttribute('src');
   if (!src) return Promise.resolve();
   let ready = heroImages.get(src);
   if (!ready) {
@@ -778,7 +735,6 @@ async function switchStudy(link: HTMLAnchorElement) {
     return;
   }
 
-  scroll.querySelectorAll<HTMLVideoElement>('video').forEach((video) => video.pause());
   const from = scroll.scrollTop;
   const leaving = el('div', 'case-sheet__leaving', { 'aria-hidden': 'true', inert: '' });
   leaving.style.top = `${scroll.offsetTop}px`;
@@ -831,7 +787,6 @@ if (staticSheet) {
   const scroll = staticSheet.querySelector<HTMLElement>('[data-sheet-scroll]');
   if (scroll) {
     bindToc(scroll, scroll);
-    bindLazyVideos(scroll);
   }
 }
 

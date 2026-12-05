@@ -1,5 +1,5 @@
 /**
- * Skeleton loaders. Any [data-skeleton] container whose images (or video poster) have not arrived
+ * Skeleton loaders. Any [data-skeleton] container whose images have not arrived
  * yet shows a Stone/100 block with a soft light sweeping across it (.is-skeleton, reveal.css); the
  * media fades in once loaded. Runs on load, and again on content added later (case studies opened
  * in place call window.__ifySkeleton on the new content).
@@ -26,16 +26,6 @@ function watch(el: HTMLElement) {
       new Promise((resolve) => {
         img.addEventListener('load', () => resolve(), { once: true });
         img.addEventListener('error', () => resolve(), { once: true });
-      }),
-    );
-  });
-  el.querySelectorAll('video[poster]').forEach((video) => {
-    const poster = new Image();
-    poster.src = (video as HTMLVideoElement).poster;
-    if (poster.complete) return;
-    waits.push(
-      new Promise((resolve) => {
-        poster.onload = poster.onerror = () => resolve();
       }),
     );
   });

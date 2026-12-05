@@ -23,10 +23,11 @@ metrics:
   - value: 100+
     label: Components
 hero:
-  kind: video
-  src: /work/crunchr-iphone.mp4
-  webm: /work/crunchr-iphone.webm
-  poster: /work/crunchr-iphone-poster.webp
+  kind: animation
+  avif: /work/crunchr-iphone.avif
+  src: /work/crunchr-iphone.webp
+  width: 720
+  height: 1280
   alt: Crunchr on an iPhone
 overview:
   body: Leta's software helps delivery businesses run their orders. Dispatchers assign each order to a driver and track it until drop-off. Their everyday tasks took too many steps, and testing fixes in Figma was slow. I rebuilt the design system in code with Claude Code, wrote six specs, and built a working prototype dispatchers have tested.
