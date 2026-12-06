@@ -29,6 +29,13 @@
   width: 100%;
 }
 
+/* A card clip inside a browser frame gives the frame its height, so its wrap stays in the flow
+   (absolute here collapsed the frame to its title bar). */
+.study-media--card.study-media--framed .lazy-video-wrap {
+  position: relative;
+  inset: auto;
+}
+
 .lazy-video-play {
   position: absolute;
   top: 50%;
