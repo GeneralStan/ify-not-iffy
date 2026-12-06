@@ -29,7 +29,6 @@ interface Props {
   kind: 'image' | 'video' | 'placeholder' | 'compare';
   frame: 'card' | 'hero' | 'slot';
   src?: string;
-  webm?: string;
   poster?: string;
   alt?: string;
   label?: string;
@@ -62,7 +61,7 @@ interface Phone {
   dots?: { vb: [number, number]; cover: [number, number, number, number]; cx: [number, number, number]; cy: number; r: number };
 }
 
-const { kind, frame, src, webm, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones, mobile, stack, note } = Astro.props;
+const { kind, frame, src, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones, mobile, stack, note } = Astro.props;
 // Phones: every frame is the demo videos' shape (1024 x 700); four phones in two rows take twice that.
 const PHONE = '(max-width: 767px)';
 const tall = phones?.length === 4 ? 1400 : 700;
@@ -80,7 +79,6 @@ const place = (s: { x: number; y: number; w: number }) =>
 const framedVideo = kind === 'video' && (screen || demo);
 const framed = framedVideo || (kind === 'image' && !!frames?.length);
 const mediaSrc = src ? withBase(src) : undefined;
-const mediaWebm = webm ? withBase(webm) : undefined;
 const mediaPoster = poster ? withBase(poster) : undefined;
 ---
 
@@ -195,9 +193,7 @@ const mediaPoster = poster ? withBase(poster) : undefined;
             poster={mediaPoster}
             aria-label={alt || undefined}
           >
-            {/* MP4 first: see the note on sources below. */}
             <source src={mediaSrc} type="video/mp4" />
-            {mediaWebm && <source src={mediaWebm} type="video/webm" />}
           </video>
         </BrowserFrame>
       </div>
@@ -217,14 +213,8 @@ const mediaPoster = poster ? withBase(poster) : undefined;
           poster={mediaPoster}
           aria-label={alt || undefined}
         >
-          {/* Sources: the MP4 (H.264, index at the front) goes first, so every browser streams it. Our
-              WebMs keep their index at the end: on the live site (GitHub Pages, which sends files in
-              ranges) Chrome, Brave and Arc read the start, jump to the end for the index, and the
-              request for the rest is cancelled and never retried, so a WebM over about a megabyte
-              stalls on its first frame. The MP4s are also as small or smaller. The WebM stays as a
-              fallback for a browser without H.264. */}
+          {/* One H.264 MP4 (High, yuv420p, faststart so the index is at the front): it plays everywhere, iOS included. */}
           <source src={mediaSrc} type="video/mp4" />
-          {mediaWebm && <source src={mediaWebm} type="video/webm" />}
         </video>
       </>
     )
@@ -232,45 +222,12 @@ const mediaPoster = poster ? withBase(poster) : undefined;
 </div>
 
 <script>
-  /* Videos download only when they are about to scroll into view, play while visible and pause
-     when they leave (and never play with reduced motion: the still shows instead). */
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  /* Videos download and play only while they are on screen, and pause when they leave.
+     Shared with the case-study sheet (src/scripts/lazy-video.ts). */
+  import { bindLazyVideos } from '../scripts/lazy-video';
 
-  // Safari (macOS and iOS, where every browser is WebKit) needs the HEVC MP4 for transparency.
-  const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Android/.test(navigator.userAgent);
-
-  function bindVideos() {
-    const videos = document.querySelectorAll<HTMLVideoElement>('video[data-lazy-video]:not([data-bound])');
-    if (!videos.length) return;
-    if (webkit) videos.forEach((video) => video.querySelector('source[type="video/webm"]')?.remove());
-    if (!('IntersectionObserver' in window)) {
-      videos.forEach((video) => {
-        video.preload = 'auto';
-        if (!reduced.matches) video.play().catch(() => undefined);
-      });
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const video = entry.target as HTMLVideoElement;
-          if (entry.isIntersecting && !reduced.matches) {
-            video.preload = 'auto';
-            video.play().catch(() => undefined);
-          } else {
-            video.pause();
-          }
-        }
-      },
-      { rootMargin: '200px 0px' },
-    );
-    videos.forEach((video) => {
-      video.dataset.bound = '';
-      observer.observe(video);
-    });
-  }
-
-  bindVideos();
+  bindLazyVideos();
+  document.addEventListener('astro:page-load', () => bindLazyVideos());
 </script>
 
 <style>

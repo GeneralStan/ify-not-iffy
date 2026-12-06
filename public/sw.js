@@ -4,7 +4,7 @@
    - Everything else from this site: the network, and the last copy if it fails.
    Clips are fetched and kept by the page itself (src/scripts/clips.ts).
    To turn this off everywhere: replace the file with one that unregisters itself. */
-const BOX = 'ify-site-1';
+const BOX = 'ify-site-2';
 const LIMIT = 400;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -48,6 +48,8 @@ const late = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Erro
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  // Same-origin only, so third-party analytics (us.i.posthog.com, us-assets.i.posthog.com)
+  // is never intercepted or cached.
   if (request.method !== 'GET' || url.origin !== location.origin || request.headers.has('range')) return;
   if (/\.(mp4|webm|mov|pdf)$/.test(url.pathname) || url.pathname === '/sw.js') return;
 

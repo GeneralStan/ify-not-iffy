@@ -14,7 +14,6 @@ const visual = z.object({
   /** `compare` is the light/dark slider of Leta components (Figma 4257:35298). */
   kind: z.enum(['image', 'video', 'placeholder', 'compare']),
   src: z.string().optional(),
-  webm: z.string().optional(),
   poster: z.string().optional(),
   /** A screen recording, placed and cropped as in Figma 4192:24709. */
   screen: z.boolean().optional(),
