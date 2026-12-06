@@ -61,7 +61,7 @@ export interface Piece {
   /** Two rendered clips, an opening then a loop (src/components/EnterLoop.astro): the files' name. */
   clips?: { name: string; phone?: boolean };
   /** A component of its own that fills the tile. */
-  live?: 'voice' | 'godzilla' | 'neuf' | 'oma';
+  live?: 'voice' | 'godzilla' | 'neuf' | 'oma' | 'safari';
   /** What a live piece is, for people who can't see it. */
   about?: string;
   /** Rises into place from a tilt, once, when it comes into view. */
@@ -146,6 +146,17 @@ export const pieces: Piece[] = [
     live: 'godzilla', ownRowPhone: true,
   },
   { title: 'Neuf', about: 'The Neuf mark, nine versions of a nine-pointed star, as a stop-frame animation over the circles and lines they were drawn from.', categories: ['Illustration', 'Motion'], aspect: 604 / 344, edge: true, live: 'neuf', ownRowPhone: true },
+  {
+    // Figma 4491:18910, drawn live from its own paths (src/components/TalentSafari.astro): the logo outline opens
+    // out from the middle of its paths, then the wordmark and words rise in.
+    title: 'Talent Safari',
+    about: 'Talent Safari: the logo, a figure drawn in a lime outline, beside “One nest, diverse people” on dark green.',
+    categories: ['Motion', 'Illustration'],
+    aspect: 16 / 9,
+    ownRow: true,
+    edge: true,
+    live: 'safari',
+  },
   {
     title: 'Oma app',
     about: 'Three Oma screens in phones: the splash, a before and after, and a budget question.',

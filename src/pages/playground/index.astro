@@ -9,6 +9,7 @@ import GodzillaPoster from '../../components/GodzillaPoster.astro';
 import HoldVideo from '../../components/HoldVideo.astro';
 import NeufStopFrame from '../../components/NeufStopFrame.astro';
 import OmaMockups from '../../components/OmaMockups.astro';
+import TalentSafari from '../../components/TalentSafari.astro';
 import VoiceRecorder from '../../components/VoiceRecorder.astro';
 import '@fontsource-variable/inter';
 import SargeBento from '../../components/SargeBento.astro';
@@ -89,6 +90,7 @@ const grouped = rows.map((row) => {
                     {piece.live === 'godzilla' && <GodzillaPoster />}
                     {piece.live === 'neuf' && <NeufStopFrame />}
                     {piece.live === 'oma' && <OmaMockups />}
+                    {piece.live === 'safari' && <TalentSafari />}
                     {piece.clips && <EnterLoop {...piece.clips} />}
                     {piece.badges && (
                       <span class="play-badges" aria-hidden="true">
