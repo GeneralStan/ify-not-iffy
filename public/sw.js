@@ -48,6 +48,8 @@ const late = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Erro
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
+  // Same-origin only, so third-party analytics (us.i.posthog.com, us-assets.i.posthog.com)
+  // is never intercepted or cached.
   if (request.method !== 'GET' || url.origin !== location.origin || request.headers.has('range')) return;
   if (/\.(mp4|webm|mov|pdf)$/.test(url.pathname) || url.pathname === '/sw.js') return;
 
