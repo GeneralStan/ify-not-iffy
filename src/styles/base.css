@@ -20,10 +20,13 @@ html {
   font-weight: var(--font-weight-regular);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* hidden first for Safari before 16 (no clip); html only, so body never becomes a scroll box. */
+  overflow-x: hidden;
   overflow-x: clip;
 }
 
 body {
+  overflow-x: clip;
   font-family: var(--type-body-family);
   font-size: var(--type-body-size);
   font-weight: var(--type-body-weight);
