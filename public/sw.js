@@ -4,7 +4,7 @@
    - Everything else from this site: the network, and the last copy if it fails.
    Clips are fetched and kept by the page itself (src/scripts/clips.ts).
    To turn this off everywhere: replace the file with one that unregisters itself. */
-const BOX = 'ify-site-1';
+const BOX = 'ify-site-2';
 const LIMIT = 400;
 
 self.addEventListener('install', () => self.skipWaiting());
