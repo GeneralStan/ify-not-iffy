@@ -25,7 +25,6 @@ metrics:
 hero:
   kind: video
   src: /work/leta-design-system/preview.mp4
-  webm: /work/leta-design-system/preview.webm
   poster: /work/leta-design-system/preview-poster.jpg
   screen: true
   alt: Selecting an order in the redesigned Deliveries table, which brings up the bulk action bar.
@@ -94,7 +93,6 @@ sections:
           - kind: video
             demo: true
             src: /work/leta-design-system/demo-delays.mp4
-            webm: /work/leta-design-system/demo-delays.webm
             poster: /work/leta-design-system/demo-delays.jpg
             alt: Hovering the Delayed and At Risk icons in the Deliveries table, then opening each order to see its delay banner.
             caption: Identifying delayed orders
@@ -112,7 +110,6 @@ sections:
           - kind: video
             demo: true
             src: /work/leta-design-system/demo-notifications.mp4
-            webm: /work/leta-design-system/demo-notifications.webm
             poster: /work/leta-design-system/demo-notifications.jpg
             alt: Opening the notifications panel, filtering it to unread, and showing a grouped delay alert's orders in the Deliveries table.
           - kind: image
@@ -126,7 +123,6 @@ sections:
           - kind: video
             demo: true
             src: /work/leta-design-system/demo-broadcast.mp4
-            webm: /work/leta-design-system/demo-broadcast.webm
             poster: /work/leta-design-system/demo-broadcast.jpg
             alt: Filtering to broadcasted orders, opening one, and following its broadcast logs, driver groups and notified drivers until a driver accepts.
   - title: Faster workflows
@@ -137,13 +133,11 @@ sections:
           - kind: video
             demo: true
             src: /work/leta-design-system/demo-table-actions.mp4
-            webm: /work/leta-design-system/demo-table-actions.webm
             poster: /work/leta-design-system/demo-table-actions.jpg
             alt: Copying an order ID, cancelling selected orders, rescheduling, and dispatching an order directly to an eligible driver.
           - kind: video
             demo: true
             src: /work/leta-design-system/demo-trips.mp4
-            webm: /work/leta-design-system/demo-trips.webm
             poster: /work/leta-design-system/demo-trips.jpg
             alt: Opening a trip with several orders from the table and expanding its map.
           - kind: image
@@ -157,7 +151,6 @@ sections:
           - kind: video
             demo: true
             src: /work/leta-design-system/demo-search-filter.mp4
-            webm: /work/leta-design-system/demo-search-filter.webm
             poster: /work/leta-design-system/demo-search-filter.jpg
             alt: Finding an order by recipient in global search, then filtering the table to at-risk orders, statuses, a recipient and a depot.
           - pair:
@@ -181,7 +174,6 @@ sections:
           - kind: video
             demo: true
             src: /work/leta-design-system/demo-create-order.mp4
-            webm: /work/leta-design-system/demo-create-order.webm
             poster: /work/leta-design-system/demo-create-order.jpg
             alt: Creating an order in the two-column drawer, with inline validation and the discard confirmation.
           - pair:

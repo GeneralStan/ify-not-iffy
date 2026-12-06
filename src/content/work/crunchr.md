@@ -25,7 +25,6 @@ metrics:
 hero:
   kind: video
   src: /work/crunchr-iphone.mp4
-  webm: /work/crunchr-iphone.webm
   poster: /work/crunchr-iphone-poster.webp
   alt: Crunchr on an iPhone
 overview:
