@@ -150,7 +150,7 @@
     width: 100%;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 24px;
+    gap: 24px 24px;
     justify-content: stretch;
   }
 }
@@ -1096,7 +1096,7 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
     width: 100%;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 24px;
+    gap: 24px 24px;
     justify-content: stretch;
   }
 }

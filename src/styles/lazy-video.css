@@ -38,16 +38,22 @@
   place-items: center;
   width: 56px;
   height: 56px;
-  padding: 0 0 0 3px;
+  margin: 0;
+  padding: 0;
   border: 0;
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-neutral-950) 72%, transparent);
+  /* Neutral/950 (#0D0D0D) at 70% opacity; 8px frost. */
+  background: color-mix(in srgb, var(--color-neutral-950) 70%, transparent);
   color: var(--color-neutral-0);
   box-shadow: 0 4px 16px var(--color-shadow-25);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
   transform: translate(-50%, -50%);
+  appearance: none;
+  -webkit-appearance: none;
+  font-size: 0;
+  line-height: 0;
   transition:
     background var(--motion-duration-fast) var(--motion-ease-standard),
     transform var(--motion-duration-fast) var(--motion-ease-standard);
@@ -58,6 +64,12 @@
   display: none;
 }
 
+/* display:block plus the button's grid/place-items and zeroed padding, line-height,
+   font-size and appearance avoid iOS Safari's default button padding and baseline
+   gaps. The play path (M8 5.14v13.72L19.5 12) has its centroid at x=11.83 in the
+   24×24 viewBox — already on the box centre — so a geometrically centred SVG puts
+   the centroid, not the glyph's bounding box, on the circle centre. The old 3px
+   left padding over-shifted it. */
 .lazy-video-play svg {
   display: block;
   width: 22px;
