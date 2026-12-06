@@ -1056,29 +1056,24 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
 
 /* ===== Playbook additions, Figma "Inner Page" 4192:24706 (Nov 26) ===== */
 
-/* Impact metrics (Figma Impact 4202:25049): a 720 row of three cards, under the second divider. */
+/* Impact metrics, under the second divider. No cards: the same wrapping row as Role / Platform /
+   Tools above (.case-facts: 16 / 40 gaps, left-aligned text), and on phones the same two-column
+   grid, so the first two sit side by side and the third drops under the first. Each metric keeps
+   its H3 value over its Body label. */
 .case-metrics {
-  margin: 0 auto;
-  width: min(720px, 100%);
+  margin: 0;
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 40px;
+  text-align: left;
 }
 
-/* Figma Impact 4202:25049: three equal cards, 4 apart, each Stone/50 with the outline, radius 8,
-   24 padding, the H3 value over its Body/Large label (8 apart), centred. */
 .case-metric {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 23px; /* 24 in Figma, whose centred 1px stroke adds no size */
-  border: 1px solid rgba(227, 227, 227, 0.4);
-  border-radius: 8px;
-  background: var(--color-stone-50);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
-  text-align: center;
+  min-width: 0;
 }
 
 .case-metric__value,
@@ -1095,10 +1090,14 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
   line-height: 32px;
 }
 
-/* Phones: the cards stack, still 4 apart. */
+/* Phones: the metadata's grid exactly (two equal columns, 16 / 24 gaps). */
 @media (max-width: 767px) {
   .case-metrics {
-    flex-direction: column;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+    justify-content: stretch;
   }
 }
 

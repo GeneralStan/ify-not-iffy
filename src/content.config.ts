@@ -11,16 +11,10 @@ import { z } from 'astro/zod';
  * Anything still "[TBD: …]" renders as a marked placeholder.
  */
 const visual = z.object({
-  /** `compare` is the light/dark slider of Leta components (Figma 4257:35298). `animation` is a
-      screen recording as an animated image (AVIF first, WebP as `src`), so it plays on every phone,
-      Low Power Mode included. */
-  kind: z.enum(['image', 'animation', 'placeholder', 'compare']),
+  /** `compare` is the light/dark slider of Leta components (Figma 4257:35298). */
+  kind: z.enum(['image', 'video', 'placeholder', 'compare']),
   src: z.string().optional(),
-  /** `animation`: the animated AVIF (`src` is its animated WebP fallback). */
-  avif: z.string().optional(),
-  /** `animation`: the pixel size of the files, so the box is reserved before they load. */
-  width: z.number().optional(),
-  height: z.number().optional(),
+  poster: z.string().optional(),
   /** A screen recording, placed and cropped as in Figma 4192:24709. */
   screen: z.boolean().optional(),
   /** A playground demo recording: a 16:10 box (1024 x 640) the 1440 x 900 clip fills. */

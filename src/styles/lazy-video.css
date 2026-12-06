@@ -1,0 +1,89 @@
+/* Tap-to-play fallback for case-study and card clips when autoplay is blocked. */
+
+.lazy-video-wrap {
+  position: relative;
+  display: block;
+  line-height: 0;
+}
+
+/* Work cards: the clip is absolutely placed in the media box; the wrap fills it so the
+   button sits over the centre of the poster. */
+.study-media--card .lazy-video-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+/* Hero and slot clips that are not in a browser frame keep the 420px cap on the wrap,
+   so the button centres on the video rather than the full Stone/100 stage. */
+.study-media--hero:not(.study-media--framed) .lazy-video-wrap,
+.study-media--slot:not(.study-media--framed) .lazy-video-wrap {
+  width: min(100%, 420px);
+}
+
+.study-media--hero:not(.study-media--framed) .lazy-video-wrap video,
+.study-media--slot:not(.study-media--framed) .lazy-video-wrap video {
+  width: 100%;
+}
+
+.study-media--framed .lazy-video-wrap {
+  width: 100%;
+}
+
+.lazy-video-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0 0 0 3px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-neutral-950) 72%, transparent);
+  color: var(--color-neutral-0);
+  box-shadow: 0 4px 16px var(--color-shadow-25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition:
+    background var(--motion-duration-fast) var(--motion-ease-standard),
+    transform var(--motion-duration-fast) var(--motion-ease-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lazy-video-play[hidden] {
+  display: none;
+}
+
+.lazy-video-play svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.lazy-video-play:hover {
+  background: color-mix(in srgb, var(--color-neutral-950) 86%, transparent);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.lazy-video-play:active {
+  background: color-mix(in srgb, var(--color-neutral-950) 90%, transparent);
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+.lazy-video-play:focus-visible {
+  outline: 2px solid var(--color-lime-300);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lazy-video-play,
+  .lazy-video-play:hover,
+  .lazy-video-play:active {
+    transition: none;
+    transform: translate(-50%, -50%);
+  }
+}

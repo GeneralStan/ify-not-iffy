@@ -15,11 +15,9 @@ const projects = [
     slug: 'leta-design-system',
     tags: ['Leta Technologies', 'Web', 'B2B'],
     title: 'Building Leta’s design system and interface for better usability and faster delivery times',
-    animation: {
-      avif: '/work/leta-design-system/preview.avif',
-      src: '/work/leta-design-system/preview.webp',
-      width: 1280,
-      height: 720,
+    video: {
+      src: '/work/leta-design-system/preview.mp4',
+      poster: '/work/leta-design-system/preview-poster.jpg',
       screen: true,
     },
   },
@@ -52,7 +50,7 @@ const projects = [
   tags: string[];
   title: string;
   n: number;
-  animation?: { avif: string; src: string; width: number; height: number; screen: boolean };
+  video?: { src: string; poster: string; screen: boolean };
   /** A still exported from the Figma card's Images slot (572x400 at 2x). */
   image?: string;
   /** The drawer hero's image, for the card-to-hero glide to fade into. */
@@ -91,22 +89,20 @@ const columns = [projects.filter((p) => p.n % 2 === 1), projects.filter((p) => p
                 style={`--order: ${project.n}; --reveal-delay: ${c * 110}ms`}
               >
                 <div
-                  class:list={['project-card__media', project.animation && !project.animation.screen && 'project-card__media--phone', project.image && 'project-card__media--image']}
+                  class:list={['project-card__media', project.video && !project.video.screen && 'project-card__media--phone', project.image && 'project-card__media--image']}
                   data-skeleton
                   data-hero={project.hero ? withBase(project.hero) : undefined}
                 >
                   {project.comingSoon && <span class="project-card__badge text-meta">Coming Soon</span>}
                   {project.image ? (
                     <img class="project-card__image" src={withBase(project.image)} alt="" />
-                  ) : project.animation ? (
+                  ) : project.video ? (
                     <StudyMedia
-                      kind="animation"
+                      kind="video"
                       frame="card"
-                      avif={project.animation.avif}
-                      src={project.animation.src}
-                      width={project.animation.width}
-                      height={project.animation.height}
-                      screen={project.animation.screen}
+                      src={project.video.src}
+                      poster={project.video.poster}
+                      screen={project.video.screen}
                       alt=""
                     />
                   ) : (

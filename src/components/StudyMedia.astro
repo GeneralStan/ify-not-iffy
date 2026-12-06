@@ -26,20 +26,15 @@ interface Overlay {
 }
 
 interface Props {
-  kind: 'image' | 'animation' | 'placeholder' | 'compare';
+  kind: 'image' | 'video' | 'placeholder' | 'compare';
   frame: 'card' | 'hero' | 'slot';
-  /** An image's file; for `animation`, the animated WebP (the fallback to `avif`). */
   src?: string;
-  /** `animation`: the animated AVIF, tried first. */
-  avif?: string;
-  /** `animation`: the files' pixel size, so the box is reserved before they load. */
-  width?: number;
-  height?: number;
+  poster?: string;
   alt?: string;
   label?: string;
   /** A screen recording, placed and cropped as in Figma 4192:24709. */
   screen?: boolean;
-  /** A demo recording in a browser window, 40 clear around it. */
+  /** A playground demo recording in a 16:10 box. */
   demo?: boolean;
   /** A looping animation laid over the image (the Overview's Login map). */
   overlay?: Overlay;
@@ -66,8 +61,8 @@ interface Phone {
   dots?: { vb: [number, number]; cover: [number, number, number, number]; cx: [number, number, number]; cy: number; r: number };
 }
 
-const { kind, frame, src, avif, width, height, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones, mobile, stack, note } = Astro.props;
-// Phones: every frame is the demo recordings' shape (1024 x 700); four phones in two rows take twice that.
+const { kind, frame, src, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones, mobile, stack, note } = Astro.props;
+// Phones: every frame is the demo videos' shape (1024 x 700); four phones in two rows take twice that.
 const PHONE = '(max-width: 767px)';
 const tall = phones?.length === 4 ? 1400 : 700;
 const frameShape = mobile ? mobile.box : phones?.length ? [1024, tall] : undefined;
@@ -78,15 +73,13 @@ const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
    95 down. Work card: Case Study Card 4094:775, 523 wide, 24 from each side, 94 down. Demo: the whole
    window with 40 around it. Static screens: their own Figma rectangles (`frames`). */
 const boxWidth = box?.[0] ?? (frame === 'card' ? 572 : 1024);
-const animationSpot = demo ? { x: 40, y: 40, w: 944 } : frame === 'card' ? { x: 24.5, y: 94, w: 523 } : { x: 125, y: 95, w: 774 };
+const videoSpot = demo ? { x: 40, y: 40, w: 944 } : frame === 'card' ? { x: 24.5, y: 94, w: 523 } : { x: 125, y: 95, w: 774 };
 const place = (s: { x: number; y: number; w: number }) =>
   `left: ${((s.x / boxWidth) * 100).toFixed(3)}%; top: ${((s.y / boxWidth) * 100).toFixed(3)}cqw; width: ${((s.w / boxWidth) * 100).toFixed(3)}%;`;
-const framedAnimation = kind === 'animation' && (screen || demo);
-const framed = framedAnimation || (kind === 'image' && !!frames?.length);
+const framedVideo = kind === 'video' && (screen || demo);
+const framed = framedVideo || (kind === 'image' && !!frames?.length);
 const mediaSrc = src ? withBase(src) : undefined;
-const mediaAvif = avif ? withBase(avif) : undefined;
-// Above the fold on a case study page the hero loads at once; everything else waits to be near.
-const loading = frame === 'hero' ? 'eager' : 'lazy';
+const mediaPoster = poster ? withBase(poster) : undefined;
 ---
 
 <div class:list={['study-media', `study-media--${frame}`, `study-media--${kind}`, screen && 'study-media--screen', demo && 'study-media--demo', framed && 'study-media--framed', stack && 'study-media--stack', frameShape && 'study-media--phone-shape']} style={frameShape ? `--phone-shape: ${frameShape[0]} / ${frameShape[1]};` : undefined} data-skeleton={kind === 'placeholder' ? undefined : ''} data-media-reveal={kind === 'placeholder' ? undefined : ''}>
@@ -183,31 +176,59 @@ const loading = frame === 'hero' ? 'eager' : 'lazy';
     )
   }
   {
-    framedAnimation && mediaSrc && (
+    framedVideo && mediaSrc && (
       <div class="study-media__framebox">
         <BrowserFrame
           class={frame === 'hero' && !demo ? 'browser-frame--hero' : undefined}
-          style={frame === 'hero' && !demo ? undefined : place(animationSpot)}
+          style={frame === 'hero' && !demo ? undefined : place(videoSpot)}
         >
-          {/* Animated AVIF first (Safari 16.4+, Chrome, Firefox), animated WebP for the rest. An
-              image animates in Low Power Mode, where a <video> is not allowed to autoplay. */}
-          <picture>
-            {mediaAvif && <source type="image/avif" srcset={mediaAvif} />}
-            <img class="study-media__animation" src={mediaSrc} alt={alt} width={width} height={height} loading={loading} decoding="async" />
-          </picture>
+          <img class="study-media__still" src={mediaPoster} alt={alt} />
+          <video
+            class="study-media__video"
+            data-lazy-video
+            muted
+            loop
+            playsinline
+            preload="none"
+            poster={mediaPoster}
+            aria-label={alt || undefined}
+          >
+            <source src={mediaSrc} type="video/mp4" />
+          </video>
         </BrowserFrame>
       </div>
     )
   }
   {
-    kind === 'animation' && !framedAnimation && mediaSrc && (
-      <picture>
-        {mediaAvif && <source type="image/avif" srcset={mediaAvif} />}
-        <img class="study-media__animation" src={mediaSrc} alt={alt} width={width} height={height} loading={loading} decoding="async" />
-      </picture>
+    kind === 'video' && !framedVideo && mediaSrc && (
+      <>
+        <img class="study-media__still" src={mediaPoster} alt={alt} />
+        <video
+          class="study-media__video"
+          data-lazy-video
+          muted
+          loop
+          playsinline
+          preload="none"
+          poster={mediaPoster}
+          aria-label={alt || undefined}
+        >
+          {/* One H.264 MP4 (High, yuv420p, faststart so the index is at the front): it plays everywhere, iOS included. */}
+          <source src={mediaSrc} type="video/mp4" />
+        </video>
+      </>
     )
   }
 </div>
+
+<script>
+  /* Videos download and play only while they are on screen, and pause when they leave.
+     Shared with the case-study sheet (src/scripts/lazy-video.ts). */
+  import { bindLazyVideos } from '../scripts/lazy-video';
+
+  bindLazyVideos();
+  document.addEventListener('astro:page-load', () => bindLazyVideos());
+</script>
 
 <style>
   .study-media {
@@ -243,16 +264,40 @@ const loading = frame === 'hero' ? 'eager' : 'lazy';
     color: var(--color-stone-700);
   }
 
-  .study-media img {
+  .study-media img,
+  .study-media video {
     display: block;
   }
 
-  .study-media.study-media--hero img,
-  .study-media.study-media--slot img {
+  .study-media--card video,
+  .study-media--card .study-media__still {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: 100%;
+    width: auto;
+    max-width: 100%;
+    max-height: 100%;
+    transform: translate(-50%, -50%);
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .study-media--hero video,
+  .study-media--hero .study-media__still,
+  .study-media--slot video,
+  .study-media--slot .study-media__still,
+  .study-media--hero img:not(.study-media__still),
+  .study-media--slot img:not(.study-media__still) {
     width: min(100%, 420px);
     height: auto;
     object-fit: contain;
     object-position: center;
+  }
+
+  /* Two classes, to outrank `.study-media img` above. */
+  .study-media .study-media__still {
+    display: none;
   }
 
   /* An image with a looping animation laid over it: the stage keeps the Figma box's shape (1024 x 400)
@@ -422,7 +467,8 @@ const loading = frame === 'hero' ? 'eager' : 'lazy';
     overflow: hidden;
   }
 
-  .study-media.study-media--framed .study-media__framebox :global(img) {
+  .study-media.study-media--framed .study-media__framebox :global(img),
+  .study-media.study-media--framed .study-media__framebox :global(video) {
     width: 100%;
     height: auto;
     position: static;
@@ -448,6 +494,10 @@ const loading = frame === 'hero' ? 'eager' : 'lazy';
       top: 16.434cqw;
       width: 91.434%;
     }
+  }
+
+  .study-media--framed .study-media__framebox :global(.study-media__still) {
+    display: none;
   }
 
 </style>
