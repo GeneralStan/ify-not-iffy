@@ -9,10 +9,8 @@
 }
 
 /* The hedges bleed past the hero's bottom edge into the next section (Figma frames do not clip
-   them); only the sides are clipped. The clipping is done by the hero hedge wrapper below
-   (.hedges--hero), not by overflow-x: clip here: the hedge row is wider than the screen on phones,
-   and Safari on iPhone lets it escape a clip when its children are composited and animated, which
-   widens the page and makes it pan sideways. */
+   them). Nothing here clips: the row's width overhang is kept out of the page's scrollable width by
+   contain: layout on .hedges--hero (below), and html/body carry overflow-x: clip as a backstop. */
 .hero-clip {
   position: relative;
   display: flex;
@@ -290,17 +288,16 @@
 
 /* ===== Hedges (Figma 4029:2552) ===== */
 
-/* Hero hedge wrapper: covers the hero and runs --hedge-bleed past its bottom edge. It is a real
-   overflow: hidden box (plus contain: paint), so the rows inside, which are wider than a phone
-   screen, can never add to the page's scrollable width and are cut at the left and right edges.
-   The hedges still bleed down into the next section: the bleed is the room below the hero, and the
-   rows' bottom offsets below add it back so they sit exactly where they did. */
+/* Hero hedge wrapper. The phone rows are wider than the screen (up to 1.23x), and nothing may clip
+   them: the hedges bleed down past the hero's bottom edge into the Work section, and an
+   overflow/contain: paint clip around them is the suspected cause of them being cut off at the hero edge on iPhone Safari.
+   contain: layout does the one job needed instead: the row's overhang no longer counts towards
+   the page's scrollable width (so the page can't widen or pan sideways), while everything is
+   still painted, bleed included. No overflow, no paint containment, no clip-path here. */
 .hedges--hero {
-  --hedge-bleed: 160px;
   position: absolute;
-  inset: 0 0 calc(var(--hedge-bleed) * -1) 0;
-  overflow: hidden;
-  contain: paint;
+  inset: 0;
+  contain: layout;
   pointer-events: none;
 }
 
@@ -320,7 +317,7 @@
 /* The row is as wide as the frame, so it scales with the screen up to 1440. */
 .hedges--hero .hedge-row--desktop {
   --hero-hedge-w: min(1440px, 100vw);
-  bottom: calc(var(--hedge-bleed) - 121.51 / 1440 * var(--hero-hedge-w));
+  bottom: calc(-121.51 / 1440 * var(--hero-hedge-w));
   left: calc(50% - var(--hero-hedge-w) / 2);
   width: var(--hero-hedge-w);
 }
@@ -344,7 +341,7 @@
   /* Hero, Mobile (Figma Mobile Hero 4094:1637): the 550x161 row starts 72 left of the screen and
      runs 48 below the hero's bottom edge on a 390 frame; it scales with the screen width. */
   .hedges--hero .hedge-row--mobile {
-    bottom: calc(var(--hedge-bleed) - 48.19 / 390 * 100vw);
+    bottom: calc(-48.19 / 390 * 100vw);
     left: calc(-71.98 / 390 * 100vw);
     width: calc(549.95 / 390 * 100vw);
   }
@@ -721,10 +718,6 @@
 .site-footer {
   position: relative;
   overflow: hidden;
-  /* Own layer for the clip: the hedges inside animate (scale) and are wider than the screen, and
-     Safari on iPhone can let animated children escape an overflow: hidden parent that is not one. */
-  isolation: isolate;
-  contain: paint;
   min-height: clamp(500px, calc(500px + (100vw - 390px) * 0.171429), 680px);
   background: var(--color-lime-950);
   color: var(--color-neutral-0);
