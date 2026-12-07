@@ -12,6 +12,7 @@
  * The glass nav (GlassNav) is the default; the flaps show only with ?nav=flaps (see BaseLayout.astro).
  */
 import { withBase } from '../lib/url';
+import { siteRole } from '../data/site';
 import GlassNav from './GlassNav.astro';
 
 export type NavPage = 'home' | 'work' | 'playground' | 'about';
@@ -45,7 +46,7 @@ const CLOSE =
   <div class="site-nav__bar">
     <a class="site-nav__lead" href={withBase('/')} aria-label="Ifeanyi Ulasika, home">
       <span class="site-nav__name">Ifeanyi Ulasika</span>
-      <span class="site-nav__role">Software Designer</span>
+      <span class="site-nav__role">{siteRole}</span>
     </a>
 
     <button
