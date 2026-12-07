@@ -1,5 +1,8 @@
 import { withBase } from '../lib/url';
 
+/** Visible job title under the name in the nav, and in the home document title. */
+export const siteRole = 'AI-Native Product Designer';
+
 /** Contact links. */
 export const contact = {
   mail: 'mailto:stanleyulasika@gmail.com',
