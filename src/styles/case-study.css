@@ -606,7 +606,7 @@ html.glass-on-dark .overlay-close {
 }
 
 /* ===== Case study overlay (src/scripts/case-sheet.ts) =====
-   Frosted backdrop (Stone/950 at 20% over a 14px blur, as on Playground images). Phones and
+   No frosted backdrop: the page behind shrinks, rounds and dims instead (.case-stage). Phones and
    tablets: a bottom sheet 56 from the top with rounded top corners, a grab handle, and the × in the
    strip, 8 above the sheet. Desktop: a drawer from the right with the × 24 to its left.
    Motion (transform and opacity only): in on the enter ease, out a little quicker on an ease-in. */
@@ -621,9 +621,8 @@ html.glass-on-dark .overlay-close {
   inset: 0;
   border: 0;
   padding: 0;
-  background: color-mix(in srgb, var(--color-stone-950) 20%, transparent);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  /* Clear: it only catches taps outside the sheet (the dim is on .case-stage). */
+  background: transparent;
   opacity: 0;
   cursor: pointer;
   transition: opacity 0.4s var(--motion-ease-fade);
@@ -715,7 +714,13 @@ html.glass-on-dark .overlay-close {
   padding-top: 40px;
 }
 
-/* Desktop: a drawer from the right. */
+/* Opened from a card: the panel does not slide; it opens out of the card's bounds (a clip-path
+   animation in case-sheet.ts) and folds back into them. */
+.case-sheet--morph .case-sheet__panel {
+  translate: 0 0;
+}
+
+/* Desktop: a drawer from the right (when there is no card to open from). */
 @media (min-width: 1024px) {
   /* Full width (Figma Inner Page is the whole 1440 frame); slides in from the right. */
   .case-sheet__panel {
@@ -725,8 +730,13 @@ html.glass-on-dark .overlay-close {
     translate: 100% 0;
   }
 
+  /* The pill sits centred at the top of the full-width sheet; drag it down to close. */
   .case-sheet__grab {
-    display: none;
+    left: 50%;
+    right: auto;
+    width: 160px;
+    height: 32px;
+    translate: -50% 0;
   }
 
   /* The × sits in the side column, 40 from its top and left, always dark on the Stone/50 column. */
@@ -1016,6 +1026,45 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
   }
 }
 
+/* ===== The page behind an open case study (case-sheet.ts, stage) =====
+   A frame the size of the window, scaled with the page: its shadow fills the space around the
+   shrunken page (rounding its corners) and its dim layer darkens it, Vlad Svirk's iOS sheet. */
+.case-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  box-shadow: 0 0 0 100vmax var(--color-stone-950);
+}
+
+.case-stage__dim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+}
+
+/* The card answers a tap with the morph itself, not the browser's tap highlight. */
+a[data-case-sheet] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Phones and tablets: the page's fixed name and menu would sit under the sheet's × in the strip
+   above it, so they fade out while a case study is open. */
+@media (max-width: 1023px) {
+  .site-nav__lead,
+  .glass-nav {
+    transition: opacity 300ms var(--motion-ease-fade, ease);
+  }
+
+  html.has-case-sheet .site-nav__lead,
+  html.has-case-sheet .glass-nav {
+    opacity: 0;
+  }
+}
+
 /* ===== Card image glide (case-sheet.ts fly()) =====
    A fixed copy of the card's media flies between the card and the hero box. The box grows into
    the hero's shape; the content inside keeps its size and only scales uniformly, centred. */
@@ -1051,6 +1100,20 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
   .case-sheet__panel,
   .case-sheet__backdrop {
     transition: none !important;
+  }
+
+  /* Reduced motion: nothing moves; the overlay fades in and out. */
+  .case-sheet {
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+
+  .case-sheet.is-open {
+    opacity: 1;
+  }
+
+  .case-sheet .case-sheet__panel {
+    translate: 0 0;
   }
 }
 

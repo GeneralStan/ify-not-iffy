@@ -1,9 +1,11 @@
 /**
  * Case study overlay. Every case study is its own page with its own address, drawn over Home:
- * - Desktop (1024+): a full-width drawer that slides in from the right.
- * - Phones and tablets: a bottom sheet with a grab handle; drag the handle down to close.
- * Both sit over a frosted Stone/950 20% backdrop (tap it to close), with the shared glass × and
- * Escape.
+ * - Desktop (1024+): a full-width sheet.
+ * - Phones and tablets: a bottom sheet 56 from the top.
+ * Opened from a card, the sheet opens out of the card's bounds while the card's image grows into the
+ * hero and Home behind shrinks, rounds and dims (see "stage" and "Sheet morph" below); otherwise it
+ * slides in (desktop from the right, phones from the bottom). Close with the glass ×, Escape, a tap
+ * outside the sheet, or by dragging the handle down.
  *
  * Two ways in:
  * - From Home, tapping a card loads the case study in place: the address changes (shareable), and
@@ -32,9 +34,14 @@ const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const DRAG_CLOSE_PX = 120;
 const PANEL_MS = 500;
 const PANEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
-/* Desktop: the image eases in and out across the gap between the card and the drawer's hero. */
-const GLIDE_EASE_DESKTOP = 'cubic-bezier(0.65, 0, 0.35, 1)';
-const GLIDE_MS_DESKTOP = 560;
+/* The card-to-case-study morph (after Vlad Svirk's iOS-style sheet, Dec 14, 2026): the card's image
+   grows into the hero while the sheet opens out of the card's bounds and the page behind shrinks,
+   rounds and dims. One spring-like curve for all of it; closing runs it backwards. */
+const MORPH_MS = 450;
+const STAGE_SCALE = 0.95;
+const STAGE_RADIUS = 14;
+/* Reduced motion: no movement, the overlay and the dim just fade. */
+const FADE_MS = 200;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CLOSE_PATH =
   'M5.28 4.22a.75.75 0 0 0-1.06 1.06L6.94 8l-2.72 2.72a.75.75 0 1 0 1.06 1.06L8 9.06l2.72 2.72a.75.75 0 1 0 1.06-1.06L9.06 8l2.72-2.72a.75.75 0 0 0-1.06-1.06L8 6.94 5.28 4.22Z';
@@ -57,11 +64,12 @@ let tocCleanup: (() => void) | null = null;
 let ghost: Ghost | null = null;
 let pausedVideos: HTMLVideoElement[] = [];
 
-const exitMs = () => (reduced.matches ? 0 : PANEL_MS);
+const exitMs = () => (reduced.matches ? FADE_MS : PANEL_MS);
+const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 const HERO_BOX = '.case-hero__media .study-media--hero';
 
-/* Safari's top bar can't show a translucent colour, so while the overlay is open it gets the
-   overlay pre-blended over the page: Stone/950 at 20% over Stone/0. */
+/* Safari's top bar can't show a translucent colour, so while the overlay is open it takes the
+   colour around the shrunken page (Stone/950). */
 const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
 const themeDefault = themeMeta?.content ?? '';
 
@@ -120,7 +128,7 @@ const emitStudyClosed = () => {
   window.dispatchEvent(new CustomEvent('ify:case-study-closed', { detail }));
 };
 
-const setTheme = (open: boolean) => themeMeta && (themeMeta.content = open ? '#CECDCA' : themeDefault);
+const setTheme = (open: boolean) => themeMeta && (themeMeta.content = open ? '#0C0C05' : themeDefault);
 
 /* ---------- Fetch ahead: on hover (desktop) or touch (phones), before the click lands ---------- */
 const pages = new Map<string, Promise<Document | null>>();
@@ -261,12 +269,7 @@ function flyWindow(
 
   const fromWin = windowIn(from, opening ? CARD_WINDOW : heroWindow());
   const toWin = windowIn(to, opening ? heroWindow() : CARD_WINDOW);
-  const onDesktop = desktop.matches;
-  const timing: KeyframeAnimationOptions = {
-    duration: onDesktop && opening ? GLIDE_MS_DESKTOP : PANEL_MS,
-    easing: onDesktop && opening ? GLIDE_EASE_DESKTOP : PANEL_EASE,
-    fill: 'forwards',
-  };
+  const timing: KeyframeAnimationOptions = { duration: MORPH_MS, easing: PANEL_EASE, fill: 'forwards' };
   const box = (r: DOMRect, radius: string) => ({
     left: `${r.left}px`,
     top: `${r.top}px`,
@@ -293,12 +296,7 @@ function fly(from: DOMRect, to: DOMRect, fromRadius: string, toRadius: string, c
   if (win) return flyWindow(from, to, fromRadius, toRadius, card, win, opening);
   const { node, media, box } = makeGhost(card, from, fromRadius);
   const scaleAt = (r: DOMRect) => Math.min(r.width / box.width, r.height / box.height);
-  const onDesktop = desktop.matches;
-  const timing: KeyframeAnimationOptions = {
-    duration: onDesktop && opening ? GLIDE_MS_DESKTOP : PANEL_MS,
-    easing: onDesktop && opening ? GLIDE_EASE_DESKTOP : PANEL_EASE,
-    fill: 'forwards',
-  };
+  const timing: KeyframeAnimationOptions = { duration: MORPH_MS, easing: PANEL_EASE, fill: 'forwards' };
   const frame = (r: DOMRect, radius: string) => ({
     left: `${r.left}px`,
     top: `${r.top}px`,
@@ -332,13 +330,6 @@ function fly(from: DOMRect, to: DOMRect, fromRadius: string, toRadius: string, c
   return { node, outer, landed: Promise.race([outer.finished.catch(() => undefined), limit]) };
 }
 
-/** Where `el` will be once the panel has finished sliding in (it is still off-screen now). */
-function restingRect(el: HTMLElement, panel: HTMLElement) {
-  const r = rectOf(el);
-  const p = rectOf(panel);
-  return new DOMRect(r.left - (p.left - panel.offsetLeft), r.top - (p.top - panel.offsetTop), r.width, r.height);
-}
-
 function dropGhost(fade = true) {
   const current = ghost;
   ghost = null;
@@ -370,7 +361,189 @@ function parkGhost(holder: HTMLElement | null) {
   holder.append(ghost.node);
 }
 
-/* ---------- Drag the sheet down by its handle (phones and tablets) ---------- */
+/* ---------- The page behind: shrinks, rounds its corners and dims while a case study is open ----------
+   Home is not wrapped in anything, so its parts (hero, main, footer and the nav's fixed pieces) each
+   scale about the middle of the window, which moves them together as one page. A fixed frame of the
+   same size and scale sits over them: its dim layer darkens the page and its shadow fills the space
+   around the shrunken page with Stone/950, which also rounds the page's corners. Transforms and
+   opacity only, so nothing on Home is laid out again (no layout shift, no hedge clipping). */
+interface Stage {
+  els: HTMLElement[];
+  frame: HTMLElement;
+  dim: HTMLElement;
+  anims: Animation[];
+  cx: number;
+  cy: number;
+  token: number;
+}
+let stage: Stage | null = null;
+const stageMin = () => (reduced.matches ? 1 : STAGE_SCALE);
+const scaleAt = (p: number) => 1 - (1 - stageMin()) * p;
+
+/** The parts of Home to scale. A part holding fixed children (the nav) is split into its children,
+    since a transform on it would pin those to it instead of the window. */
+function stageParts() {
+  const parts: HTMLElement[] = [];
+  const hasFixed = (node: HTMLElement) =>
+    [...node.querySelectorAll<HTMLElement>('*')].some((child) => getComputedStyle(child).position === 'fixed');
+  const take = (node: HTMLElement) => {
+    if (getComputedStyle(node).position === 'fixed' || !hasFixed(node)) parts.push(node);
+    else [...node.children].forEach((child) => child instanceof HTMLElement && take(child));
+  };
+  document.body.querySelectorAll<HTMLElement>(':scope > :is(.hero, main, .site-footer)').forEach((node) => parts.push(node));
+  document.body.querySelectorAll<HTMLElement>(':scope > .site-nav').forEach(take);
+  // A part that stays out of the window even at full shrink is left alone: scaling it would cost
+  // frames (the hero's hedges especially) for nothing anyone can see.
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const s = STAGE_SCALE;
+  return parts.filter((node) => {
+    const r = node.getBoundingClientRect();
+    const top = h / 2 + (r.top - h / 2) * s;
+    const bottom = h / 2 + (r.bottom - h / 2) * s;
+    const left = w / 2 + (r.left - w / 2) * s;
+    const right = w / 2 + (r.right - w / 2) * s;
+    return bottom > 0 && top < h && right > 0 && left < w;
+  });
+}
+
+/** Every part scales about the middle of the window. */
+function stageOrigins(s: Stage) {
+  s.cx = s.frame.clientWidth / 2;
+  s.cy = s.frame.clientHeight / 2;
+  for (const node of s.els) {
+    const transform = node.style.transform;
+    node.style.transform = 'none';
+    const r = node.getBoundingClientRect();
+    node.style.transform = transform;
+    node.style.transformOrigin = s.cx - r.left + 'px ' + (s.cy - r.top) + 'px';
+  }
+}
+
+function stageFrames(p: number) {
+  const s = scaleAt(p);
+  return {
+    page: { transform: 'scale(' + s + ')' },
+    frame: { transform: 'scale(' + s + ')', borderRadius: (STAGE_RADIUS * p) / s + 'px' },
+    dim: { opacity: String(p) },
+  };
+}
+
+/** Hold the stage at p (0 = Home as it is, 1 = shrunk and dimmed), e.g. while dragging. */
+function stageApply(p: number) {
+  if (!stage) return;
+  stage.anims.forEach((animation) => animation.cancel());
+  stage.anims = [];
+  const f = stageFrames(p);
+  stage.els.forEach((node) => (node.style.transform = f.page.transform));
+  Object.assign(stage.frame.style, f.frame);
+  stage.dim.style.opacity = f.dim.opacity;
+}
+
+const stageNow = () => (stage ? Number(getComputedStyle(stage.dim).opacity) || 0 : 0);
+
+/** Animate the stage from wherever it is now to p. */
+function stageTo(p: number, ms: number, easing = PANEL_EASE) {
+  const current = stage;
+  if (!current) return Promise.resolve();
+  const from = stageNow();
+  stageApply(from);
+  const token = ++current.token;
+  if (ms <= 0) {
+    stageApply(p);
+    return Promise.resolve();
+  }
+  const a = stageFrames(from);
+  const b = stageFrames(p);
+  const timing: KeyframeAnimationOptions = { duration: ms, easing, fill: 'forwards' };
+  current.anims = [
+    ...current.els.map((node) => node.animate([a.page, b.page], timing)),
+    current.frame.animate([a.frame, b.frame], timing),
+    current.dim.animate([a.dim, b.dim], timing),
+  ];
+  return Promise.race([current.anims[0].finished.catch(() => undefined), wait(ms + 120)]).then(() => {
+    if (stage === current && current.token === token) stageApply(p);
+  });
+}
+
+function stageStart() {
+  stageEnd();
+  const frame = el('div', 'case-stage', { 'aria-hidden': 'true' });
+  const dim = el('span', 'case-stage__dim');
+  frame.append(dim);
+  document.body.append(frame);
+  stage = { els: stageParts(), frame, dim, anims: [], cx: 0, cy: 0, token: 0 };
+  stageOrigins(stage);
+  stageApply(0);
+}
+
+function stageEnd() {
+  if (!stage) return;
+  stage.anims.forEach((animation) => animation.cancel());
+  stage.els.forEach((node) => {
+    node.style.transform = '';
+    node.style.transformOrigin = '';
+  });
+  stage.frame.remove();
+  stage = null;
+}
+
+/** Where a rect on the shrunken page will be once the page is back at full size. */
+function unscaled(r: DOMRect) {
+  if (!stage) return r;
+  const s = scaleAt(stageNow());
+  const { cx, cy } = stage;
+  return new DOMRect(cx + (r.left - cx) / s, cy + (r.top - cy) / s, r.width / s, r.height / s);
+}
+
+/* ---------- Sheet morph: the panel opens out of the card's bounds and closes back into them ---------- */
+const OPEN_CLIP = 'inset(-64px 0px 0px 0px round 0px)';
+let morphAnims: Animation[] = [];
+let reveals: Animation[] = [];
+
+/** A clip-path that cuts the panel (resting at panel) down to r. */
+const clipTo = (r: DOMRect, panel: DOMRect, radius: string) =>
+  'inset(' + (r.top - panel.top) + 'px ' + (panel.right - r.right) + 'px ' + (panel.bottom - r.bottom) + 'px ' + (r.left - panel.left) + 'px round ' + radius + ')';
+
+/** The sheet's own controls, and the content on screen under the hero image. */
+function revealTargets(node: HTMLElement) {
+  const scroll = node.querySelector<HTMLElement>('[data-sheet-scroll]');
+  const bottom = window.innerHeight;
+  const inner = scroll
+    ? [...scroll.querySelectorAll<HTMLElement>('.case-rail, .case-hero__text, .case-main > :not(.case-hero), .case-skeleton__body')]
+        .filter((part) => part.getBoundingClientRect().top < bottom)
+        .slice(0, 6)
+    : [];
+  const controls = [...node.querySelectorAll<HTMLElement>('.case-sheet__close, .case-sheet__grab, .case-progress')];
+  return { inner, controls };
+}
+
+/** Secondary content fades in and rises a little once the image has mostly landed. */
+function revealContent(node: HTMLElement, delay: number) {
+  if (reduced.matches) return;
+  const { inner, controls } = revealTargets(node);
+  const timing = (i: number): KeyframeAnimationOptions => ({ duration: 380, delay: delay + i * 50, easing: PANEL_EASE, fill: 'backwards' });
+  reveals.push(
+    ...controls.map((part) => part.animate([{ opacity: 0 }, { opacity: 1 }], timing(0))),
+    ...inner.map((part, i) => part.animate([{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], timing(i))),
+  );
+}
+
+/** Closing: the same content goes first, quickly, so the sheet folds back into the card empty. */
+function hideContent(node: HTMLElement) {
+  reveals.forEach((animation) => animation.cancel());
+  reveals = [];
+  if (reduced.matches) return;
+  const { inner, controls } = revealTargets(node);
+  [...controls, ...inner].forEach((part) =>
+    reveals.push(part.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'forwards' })),
+  );
+}
+
+/** How far the panel has been dragged down (its inline translate). */
+const dragOffset = (panel: HTMLElement) => Number.parseFloat(panel.style.translate.split(' ')[1] ?? '') || 0;
+
+/* ---------- Drag the sheet down by its handle (desktop, phones and tablets) ---------- */
 function attachDrag(panel: HTMLElement, onClose: () => void) {
   const grab = panel.querySelector<HTMLElement>('[data-sheet-grab]');
   if (!grab) return;
@@ -397,6 +570,8 @@ function attachDrag(panel: HTMLElement, onClose: () => void) {
     const y = dy >= 0 ? dy : -8 * Math.log1p(-dy / 8);
     // Set the transform directly (no CSS variable), so a drag never restyles the content.
     panel.style.translate = `0 ${y}px`;
+    // The page behind grows back as the sheet comes down.
+    stageApply(1 - Math.max(0, y) / Math.max(1, panel.clientHeight));
   };
 
   const onUp = (event: PointerEvent) => {
@@ -411,11 +586,14 @@ function attachDrag(panel: HTMLElement, onClose: () => void) {
     // first made a closing sheet hop up before it fell.
     panel.classList.remove('is-dragging');
     if (dy > DRAG_CLOSE_PX || velocity > 0.6) onClose();
-    else panel.style.translate = '';
+    else {
+      panel.style.translate = '';
+      void stageTo(1, PANEL_MS);
+    }
   };
 
   grab.addEventListener('pointerdown', (event) => {
-    if (desktop.matches || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (pointer !== null) return; // a second finger mid-drag is ignored
     pointer = event.pointerId;
     startY = lastY = event.clientY;
@@ -613,8 +791,9 @@ function settled(panel: HTMLElement) {
   });
 }
 
-/** Wire an overlay (built here or rendered by the page) and slide it in. */
-function wire(node: HTMLElement) {
+/** Wire an overlay (built here or rendered by the page) and bring it in. A morph passes the promise
+    that settles when the sheet has opened out of the card; otherwise the panel slides in. */
+function wire(node: HTMLElement, morph?: Promise<unknown>) {
   sheet = node;
   closing = false;
   root.classList.add('has-case-sheet');
@@ -631,7 +810,10 @@ function wire(node: HTMLElement) {
   const panel = node.querySelector<HTMLElement>('.case-sheet__panel')!;
   attachDrag(panel, () => close());
   bindEdges(panel);
-  const opened = settled(panel);
+  // The page behind shrinks and dims with the sheet (just dims, on a fade, with reduced motion).
+  stageStart();
+  void stageTo(1, reduced.matches ? FADE_MS : morph ? MORPH_MS : PANEL_MS);
+  const opened = morph ?? settled(panel);
   requestAnimationFrame(() => requestAnimationFrame(() => node.classList.add('is-open')));
   opened.then(() => sheet === node && !closing && node.classList.add('is-settled'));
   window.__ifyFocus?.(node.querySelector<HTMLElement>('.case-sheet__close'), node.querySelector<HTMLElement>('[data-sheet-scroll]'));
@@ -645,7 +827,11 @@ function finishClose() {
   const homeTitle = sheet?.dataset.homeTitle;
   tocCleanup?.();
   dropGhost(false);
+  morphAnims.forEach((animation) => animation.cancel());
+  morphAnims = [];
+  reveals = [];
   sheet?.remove();
+  stageEnd();
   sheet = null;
   closing = false;
   root.classList.remove('has-case-sheet');
@@ -680,6 +866,19 @@ function close(fromHistory = false) {
     history.back();
   }
   const panel = node.querySelector<HTMLElement>('.case-sheet__panel');
+  node.classList.remove('is-settled');
+
+  // Closed while it is still opening: run the opening backwards from where it is.
+  const growing = morphAnims.find((animation) => animation.playState === 'running');
+  if (growing) {
+    const left = Math.max(60, Number(growing.currentTime) || MORPH_MS);
+    morphAnims.forEach((animation) => animation.reverse());
+    ghost?.node.getAnimations({ subtree: true }).forEach((animation) => animation.reverse());
+    hideContent(node);
+    void stageTo(0, left);
+    window.setTimeout(finishClose, left);
+    return;
+  }
 
   // Opened by its address, Home sits at its top underneath: bring Selected projects into place
   // first (behind the panel), so the close lands on the card.
@@ -687,21 +886,52 @@ function close(fromHistory = false) {
     const work = document.querySelector<HTMLElement>('#work');
     work?.querySelectorAll('[data-reveal]').forEach((item) => item.classList.add('is-in'));
     work?.scrollIntoView({ block: 'start' });
+    if (stage) stageOrigins(stage);
   }
 
-  // The hero image glides back into its card when both are on screen.
   dropGhost(false);
   const hero = node.querySelector<HTMLElement>(HERO_BOX);
   const card = cardFor(url)?.querySelector<HTMLElement>('.project-card__media');
-  if (!reduced.matches && hero && card && inView(rectOf(hero)) && inView(rectOf(card))) {
-    const flight = fly(rectOf(hero), rectOf(card), '20px', getComputedStyle(card).borderRadius, card, false);
-    ghost = { node: flight.node, card };
-    hero.style.visibility = 'hidden';
-    card.style.visibility = 'hidden';
+  // Where the card will be once the page is back at full size.
+  const home = card ? unscaled(rectOf(card)) : null;
+
+  if (!reduced.matches && panel && card && home && inView(home)) {
+    // The sheet folds back into the card: content out first, then the panel's clip shrinks onto the
+    // card (from wherever a drag left it) while the hero image flies home and the page grows back.
+    node.classList.add('case-sheet--morph');
+    const radius = getComputedStyle(card).borderRadius;
+    const dy = dragOffset(panel);
+    const now = rectOf(panel);
+    const rest = new DOMRect(now.left, now.top - dy, now.width, now.height);
+    hideContent(node);
+    const flies = !!hero && inView(rectOf(hero));
+    if (hero && flies) {
+      const flight = fly(rectOf(hero), home, '20px', radius, card, false);
+      ghost = { node: flight.node, card };
+      hero.style.visibility = 'hidden';
+      card.style.visibility = 'hidden';
+    }
+    panel.style.translate = '';
+    const frames: Keyframe[] = [
+      { clipPath: OPEN_CLIP, translate: '0 ' + dy + 'px', opacity: 1 },
+      { clipPath: clipTo(home, rest, radius), translate: '0 0', opacity: 1 },
+    ];
+    // With no image to carry home, the empty sheet fades out over the card as it lands.
+    if (!flies) {
+      frames.splice(1, 0, { opacity: 1, offset: 0.55 });
+      frames[2].opacity = 0;
+    }
+    morphAnims = [panel.animate(frames, { duration: MORPH_MS, easing: PANEL_EASE, fill: 'forwards' })];
+    void stageTo(0, MORPH_MS);
+    node.classList.remove('is-open');
+    window.setTimeout(finishClose, MORPH_MS);
+    return;
   }
 
-  node.classList.remove('is-settled', 'is-open');
+  // No card to go back to (or reduced motion): the sheet slides away (fades, with reduced motion).
+  node.classList.remove('case-sheet--morph', 'is-open');
   if (panel) panel.style.translate = '';
+  void stageTo(0, exitMs());
   window.setTimeout(finishClose, exitMs());
 }
 
@@ -739,26 +969,47 @@ async function open(url: string, push = true) {
   const node = chrome();
   node.dataset.caseUrl = url;
   const scroll = node.querySelector<HTMLElement>('[data-sheet-scroll]')!;
-  // Already fetched (hovered or touched first): it slides in with the real content.
+  // Already fetched (hovered or touched first): it opens with the real content.
   const early = ready.get(key);
   const filled = early ? fillFrom(early, node, scroll) : false;
-  document.body.append(node);
-  if (push) history.pushState({ ...history.state, caseSheet: true }, '', url);
-
-  // The card's image starts gliding towards the hero box straight away.
   const card = cardFor(url)?.querySelector<HTMLElement>('.project-card__media');
   const hero = node.querySelector<HTMLElement>(HERO_BOX);
   const panel = node.querySelector<HTMLElement>('.case-sheet__panel')!;
+  // The card is on screen: the sheet opens out of it (else it slides in, as before).
+  const morphs = !reduced.matches && !!card && !!hero && inView(rectOf(card));
+  if (morphs) node.classList.add('case-sheet--morph');
+  document.body.append(node);
+  if (push) history.pushState({ ...history.state, caseSheet: true }, '', url);
+
   let landed: Promise<unknown> = Promise.resolve();
-  if (!reduced.matches && card && hero && inView(rectOf(card))) {
-    const flight = fly(rectOf(card), restingRect(hero, panel), getComputedStyle(card).borderRadius, '20px', card, true);
+  let morph: Promise<unknown> | undefined;
+  if (morphs && card && hero) {
+    const from = rectOf(card);
+    const radius = getComputedStyle(card).borderRadius;
+    const grow = panel.animate([{ clipPath: clipTo(from, rectOf(panel), radius) }, { clipPath: OPEN_CLIP }], {
+      duration: MORPH_MS,
+      easing: PANEL_EASE,
+      fill: 'both',
+    });
+    morphAnims = [grow];
+    // The card's image grows into the hero box at the same time.
+    const flight = fly(from, rectOf(hero), radius, '20px', card, true);
     ghost = { node: flight.node, card };
     card.style.visibility = 'hidden';
     hero.style.visibility = 'hidden';
     landed = flight.landed;
+    morph = Promise.race([grow.finished.catch(() => undefined), wait(MORPH_MS + 120)]).then(() => {
+      // Opened: drop the clip (the panel's own shape takes over), unless it is closing.
+      if (sheet === node && !closing) {
+        grow.cancel();
+        morphAnims = [];
+      }
+    });
+    // The text and the rest follow once the image has mostly landed.
+    revealContent(node, MORPH_MS * 0.45);
   }
 
-  const opened = wire(node);
+  const opened = wire(node, morph);
   await Promise.all([opened, landed]);
   if (sheet !== node || closing) return;
   if (hero) hero.style.visibility = '';
@@ -773,6 +1024,9 @@ async function open(url: string, push = true) {
       return;
     }
     parkGhost(scroll.querySelector<HTMLElement>('.case-hero__media'));
+    // The real content replaces the skeleton with the same fade.
+    reveals = [];
+    revealContent(node, 0);
   }
   // The real hero is in place: the copy fades away over it.
   window.setTimeout(() => sheet === node && !closing && dropGhost(), 60);
