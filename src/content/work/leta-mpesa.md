@@ -13,7 +13,7 @@ facts:
   role: Solo Product Designer
   platform: Mobile
   tools: Claude, Figma Make, Nano Banana Pro, Flora AI
-  timeline: Feb – Apr
+  timeline: Feb – Apr 2026
 metrics:
   - value: 69% faster
     label: Time to first delivery
