@@ -694,6 +694,17 @@ html.glass-on-dark .overlay-close {
   border-radius: inherit;
 }
 
+/* Phones and tablets: the sheet's rounded top corners come from the panel's own Stone/0 background.
+   The layout inside the rounded scroller must not paint its own opaque Stone/0: the browser treats
+   that rectangle as covering the corners and skips what lies behind them, so the corner gaps showed
+   the undimmed page (a bright lime wedge on each side of the sheet's top edge) instead of the
+   dark margin around the shrunken page. */
+@media (max-width: 1023px) {
+  .case-sheet .case-layout {
+    background: transparent;
+  }
+}
+
 /* Previous / Next (case-sheet.ts, switchStudy): the study being left, in its own layer over the
    scroller's box, while both slide. The panel clips them only for the slide: on phones the × sits
    above the panel and must not be cut the rest of the time. */
@@ -757,7 +768,13 @@ html.glass-on-dark .overlay-close {
    case-sheet.ts swallows scrolling outside the sheet instead. Home's own motion pauses, so the
    frosted backdrop is not re-blurred every frame, and its pinned blur band is not needed. */
 html.has-case-sheet .nav-edge {
-  display: none;
+  /* Fades out with the sheet's first frames instead of vanishing: a blur band popping off the top of
+     the page was the flicker in the strip above the sheet on phones. */
+  opacity: 0 !important;
+  visibility: hidden;
+  transition:
+    opacity 90ms ease-out,
+    visibility 0s linear 90ms !important;
 }
 
 html.has-case-sheet :is(.hero, main, .site-footer) *,
@@ -1052,16 +1069,15 @@ a[data-case-sheet] {
 }
 
 /* Phones and tablets: the page's fixed name and menu would sit under the sheet's × in the strip
-   above it, so they fade out while a case study is open. */
+   above it, so they leave at once as the sheet starts. (SiteNav.astro gives the name a 120ms delay
+   and the menu its own timing, which outrank a plain rule here; without !important they stayed on
+   screen over the shrunken page for the first half of the open, a crisp "Ifeanyi Ulasika / Menu"
+   on top of the page's own heading.) They return, on their normal timing, once the sheet is gone. */
 @media (max-width: 1023px) {
-  .site-nav__lead,
-  .glass-nav {
-    transition: opacity 300ms var(--motion-ease-fade, ease);
-  }
-
   html.has-case-sheet .site-nav__lead,
   html.has-case-sheet .glass-nav {
-    opacity: 0;
+    opacity: 0 !important;
+    transition: opacity 90ms ease-out 0s !important;
   }
 }
 
