@@ -10,9 +10,10 @@ tags:
   - Mobile
   - B2B & B2C
 facts:
-  role: Lead Product Designer
+  role: Solo Product Designer
   platform: Mobile
   tools: Claude, Figma Make, Nano Banana Pro, Flora AI
+  timeline: Feb – Apr
 metrics:
   - value: 69% faster
     label: Time to first delivery

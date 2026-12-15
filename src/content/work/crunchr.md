@@ -11,7 +11,7 @@ tags:
   - Mobile
   - B2C
 facts:
-  role: Lead Product Designer
+  role: Solo Product Designer
   platform: Mobile
   tools: Claude Code, MCPs, Figma, Jitter
 # Labels as in the wireframe. The playbook asks each label to say what it is compared against.

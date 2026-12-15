@@ -10,9 +10,10 @@ tags:
   - Web
   - B2B
 facts:
-  role: Lead Product Designer
+  role: Solo Product Designer
   platform: Web
   tools: Claude Code, MCPs, Figma, Jitter
+  timeline: May – Dec 2026
 # Labels as in the wireframe. The playbook asks each label to say what it is compared against.
 metrics:
   - value: 98%
