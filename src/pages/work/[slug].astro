@@ -4,9 +4,10 @@ import CaseStudy from '../../layouts/CaseStudy.astro';
 
 export async function getStaticPaths() {
   const studies = (await getCollection('work')).sort((a, b) => a.data.order - b.data.order);
-  // Previous / Next only link written case studies; a Coming Soon one gets no links of its own.
+  // Coming Soon case studies get no page at all until they're written (their cards don't open, and a
+  // half-written page shouldn't be reachable by address). Previous / Next link the published ones.
   const published = studies.filter((s) => !s.data.comingSoon);
-  return studies.map((study) => {
+  return published.map((study) => {
     const index = published.indexOf(study);
     return {
       params: { slug: study.id },

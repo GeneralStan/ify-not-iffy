@@ -32,7 +32,8 @@ const orderOf = (set: HedgeSet) => {
 };
 ---
 
-<div class:list={['hedges', `hedges--${place}`]} data-hedges={place}>
+<!-- A tap-and-hover toy: decorative, so the letters stay out of the Tab order and screen readers. -->
+<div class:list={['hedges', `hedges--${place}`]} data-hedges={place} aria-hidden="true">
   {
     variants.map(([breakpoint, set]) => {
       const order = orderOf(set);
@@ -47,6 +48,7 @@ const orderOf = (set: HedgeSet) => {
               type="button"
               class="hedge"
               data-hedge
+              tabindex="-1"
               data-order={order[index]}
               aria-label={`Hedge letter ${bush.letter}`}
               style={`--x: ${bush.x}; --y: ${bush.y}; --w: ${bush.w}; --h: ${bush.h};`}

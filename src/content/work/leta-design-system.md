@@ -74,7 +74,7 @@ sections:
             src: /work/leta-design-system/components.webp
             mobile: { src: /work/leta-design-system/components-phone.webp, box: [1024, 700] }
             alt: Leta components - colour palette, input fields, buttons, checkboxes and radios, badges, segment control, loaders, logos, illustrations and search.
-            caption: Over a 100 components shipped
+            caption: Over 100 components shipped
           - kind: compare
             alt: A row menu, a Delayed tooltip, a driver card and the Reschedule Order dialog, in light mode and dark mode.
             caption: Drag the handle
@@ -105,7 +105,7 @@ sections:
             alt: Time Targets settings, with a target for each delivery stage.
             caption: Configuring time targets
       - title: Notifications to stay ahead
-        body: "Notifications were non-existent so I built the it as a ledger: each notification opens when a problem starts and resolves when it ends, with Open and Resolved tabs, so a read notification never marks as done. The bell counts only what is unread and still open. I also introduced Grouped alerts which opens the table filtered to exactly those orders, so the count in the alert matches the count in the table."
+        body: "Notifications were non-existent so I built it as a ledger: each notification opens when a problem starts and resolves when it ends, with Open and Resolved tabs, so a read notification never marks as done. The bell counts only what is unread and still open. I also introduced Grouped alerts which opens the table filtered to exactly those orders, so the count in the alert matches the count in the table."
         visuals:
           - kind: video
             demo: true
@@ -118,7 +118,7 @@ sections:
             alt: Four versions of the notifications panel, with a leading icon for each event type.
             caption: "Leading icons identify notification event types. A dropdown replaced the toggle to support three filters: all, read, and unread"
       - title: Visualizing events & broadcast logs
-        body: When orders are broadcast to drivers, dispatchers struggle to track their status. The log details were hard to read, and didn’t explain unaccepted broadcasts. I revamped the activity tab to log an order’s history, while the broadcast tab shows current and past rounds. It also lists driver groups, notified drivers, and broadcast duration. If no one accepts, the dispatcher rebroadcasts & assign it manually to an available driver.
+        body: When orders are broadcast to drivers, dispatchers struggle to track their status. The log details were hard to read, and didn’t explain unaccepted broadcasts. I revamped the activity tab to log an order’s history, while the broadcast tab shows current and past rounds. It also lists driver groups, notified drivers, and broadcast duration. If no one accepts, the dispatcher rebroadcasts or assigns it manually to an available driver.
         visuals:
           - kind: video
             demo: true
@@ -146,7 +146,7 @@ sections:
             alt: Three trip drawers showing trip progress.
             caption: Trips can contain up to 50 orders, making a segmented progress bar too crowded. A continuous bar was also dropped because adding orders could decrease the progress shown.
       - title: Improved search & filtering
-        body: I revamped the order status filtering with group buttons, each with a checklist of statuses, and showed every applied filter as a chip you can remove in one click. Sorting is aligned how table data is arranged ("Created, newest first"), and a global search finds orders, trips, drivers, depots and settings from any page.
+        body: I revamped the order status filtering with group buttons, each with a checklist of statuses, and showed every applied filter as a chip you can remove in one click. Sorting follows how table data is arranged ("Created, newest first"), and a global search finds orders, trips, drivers, depots and settings from any page.
         visuals:
           - kind: video
             demo: true
