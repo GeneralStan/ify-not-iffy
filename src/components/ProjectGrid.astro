@@ -109,16 +109,17 @@ const columns = [projects.filter((p) => p.n % 2 === 1), projects.filter((p) => p
                     <img class="project-card__shot" src={shotSrc} alt="" />
                   )}
                 </div>
+                {/* Figma Case Study Card 2 (4537:2788): company and tag badges on the left, the summary beside them. */}
                 <div class="project-card__copy">
-                  <p class="project-card__tags text-meta">
-                    {project.tags.map((tag, i) => (
-                      <>
-                        {i > 0 && <span aria-hidden="true">·</span>}
-                        <span>{tag}</span>
-                      </>
-                    ))}
-                  </p>
-                  <h3 class="project-card__title text-body-lg">{project.title}</h3>
+                  <div class="project-card__lead">
+                    <p class="project-card__company text-body-lg">{project.tags[0]}</p>
+                    <ul class="project-card__tags" aria-label="Tags">
+                      {project.tags.slice(1).map((tag) => (
+                        <li class="project-card__tag text-body-sm">{tag}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <h3 class="project-card__title text-body">{project.title}</h3>
                 </div>
               </Card>
               );

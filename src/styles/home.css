@@ -690,26 +690,64 @@
   }
 }
 
+/* Figma "Case Study Card 2" (4537:2788): a row under the image, 20 apart. Leading: the company in
+   Body/Large Neutral/900 over the tag badges, 4 apart. Trailing: the summary in Body/Default
+   Neutral/700, filling the rest. A narrow card (a phone, or a column under ~460px) stacks them. */
+.project-card {
+  container-type: inline-size;
+}
+
 .project-card__copy {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
-/* Meta/Medium, 8 apart. */
+@container (min-width: 460px) {
+  .project-card__copy {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 20px;
+  }
+}
+
+.project-card__lead {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.project-card__company {
+  margin: 0;
+  color: var(--color-neutral-900);
+  white-space: nowrap;
+}
+
 .project-card__tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin: 0;
-  /* Figma Case Study Card (4447:3111): Meta/Medium Neutral/600. */
-  color: var(--color-neutral-600);
+  padding: 0;
+  list-style: none;
 }
 
-/* Body/Large, Neutral/950. */
+/* Badge: Neutral/0, a 1px Alpha/Border/Outline edge, radius 4, padding 2/8, Body/Small Neutral/600. */
+.project-card__tag {
+  padding: 2px 8px;
+  border: 1px solid var(--border-outline);
+  border-radius: 4px;
+  background: var(--color-neutral-0);
+  color: var(--color-neutral-600);
+  white-space: nowrap;
+}
+
 .project-card__title {
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
-  color: var(--color-neutral-950);
+  color: var(--color-neutral-700);
 }
 
 /* ===== Footer (Figma Footer 4068:6036, Mobile Footer 4058:2464) =====
