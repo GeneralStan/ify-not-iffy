@@ -1,7 +1,7 @@
 ---
 # Figma "Inner Page — Leta M-Pesa Mini App (draft)" 4307:55904, enumerated Nov 28, 2026. Every image box
 # is exported whole from Figma at 2x (public/work/leta-mpesa/).
-title: Boosting conversion by simplifying delivery booking and payment in the Leta Express M-Pesa mini-app
+title: Boosting conversion on the Leta Express M-Pesa mini-app
 name: Leta M-Pesa Mini App
 summary: Simplifying delivery booking and payment in the Leta Express mini-app inside M-PESA cut time to value by 69% and raised open-to-delivery conversion from 4.7% to 15%.
 order: 2
@@ -13,6 +13,7 @@ facts:
   role: Lead Product Designer
   platform: Mobile
   tools: Claude, Figma Make, Nano Banana Pro, Flora AI
+  timeline: January - April 2026
 metrics:
   - value: 69% faster
     label: Time to first delivery

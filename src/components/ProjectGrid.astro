@@ -13,8 +13,9 @@ const shotSrc = assetSrc(shot);
 const projects = [
   {
     slug: 'leta-design-system',
-    tags: ['Leta Technologies', 'Web', 'B2B'],
-    title: 'Building Leta’s design system and interface for better usability and faster delivery times',
+    tags: ['Leta Technologies', 'Web'],
+    title: 'Building Leta’s design system & core features to improve usability',
+    impact: [['98%', 'Task success rate'], ['+20%', 'Orders delivered'], ['100+', 'Components built']],
     video: {
       src: '/work/leta-design-system/preview.mp4',
       poster: '/work/leta-design-system/preview-poster.jpg',
@@ -23,24 +24,27 @@ const projects = [
   },
   {
     slug: 'leta-mpesa',
-    tags: ['Leta Technologies', 'Mobile', 'B2B & B2C'],
-    title: 'Boosting conversion by simplifying delivery booking and payment in the Leta Express M-Pesa mini-app',
+    tags: ['Leta Technologies', 'Mobile'],
+    title: 'Boosting conversion on the Leta Express M-Pesa mini-app',
+    impact: [['69%', 'Faster time to value'], ['3x', 'Conversion rate']],
     // Figma Case Study Card 4094:776 (Images slot) and the drawer hero (4307:55907).
     image: '/work/leta-mpesa/card.webp',
     hero: '/work/leta-mpesa/hero.webp',
   },
   {
     slug: 'leta-driver-app',
-    tags: ['Leta Technologies', 'Mobile', 'B2B'],
-    title: 'Redesigning the Driver App to decrease order fulfilment time and boost driver retention',
+    tags: ['Leta Technologies', 'Mobile'],
+    title: 'Redesigning the Driver App to boost driver retention & order delivery times',
+    impact: [['99.2%', 'Delivery rate'], ['65%', 'Driver retention']],
     // Figma 4094:777, State=Coming Soon: the slot at 60% (baked onto Neutral/0) and the badge.
     image: '/work/leta-driver-app/card.webp',
     comingSoon: true,
   },
   {
     slug: 'crunchr',
-    tags: ['Crunchr', 'Mobile', 'B2C'],
-    title: 'Enabling users to purchase everyday essentials within 30 minutes',
+    tags: ['Crunchr', 'Mobile'],
+    title: 'Enabling delivery of everyday essentials within 30 minutes',
+    impact: [['28 mins', 'Average delivery time'], ['5x', 'Faster pickup time'], ['4.6', 'Store rating']],
     // Figma 4094:778, State=Coming Soon (the iPhone video stays on the case study page).
     image: '/work/crunchr/card.webp',
     comingSoon: true,
@@ -49,6 +53,8 @@ const projects = [
   slug: string;
   tags: string[];
   title: string;
+  /** Figma Case Study Card 3 (4553:4748), Impact slot: up to three [value, label] metrics. */
+  impact: [string, string][];
   n: number;
   video?: { src: string; poster: string; screen: boolean };
   /** A still exported from the Figma card's Images slot (572x400 at 2x). */
@@ -59,7 +65,8 @@ const projects = [
   comingSoon?: boolean;
 }>;
 
-const columns = [projects.filter((p) => p.n % 2 === 1), projects.filter((p) => p.n % 2 === 0)];
+// Figma Home 4547:2881: one column, cards stacked in reading order.
+const columns = [projects];
 ---
 
 <section class="projects" id="work" data-section="work">
@@ -109,6 +116,7 @@ const columns = [projects.filter((p) => p.n % 2 === 1), projects.filter((p) => p
                     <img class="project-card__shot" src={shotSrc} alt="" />
                   )}
                 </div>
+                <div class="project-card__text">
                 <div class="project-card__copy">
                   <p class="project-card__tags text-meta">
                     {project.tags.map((tag, i) => (
@@ -118,7 +126,16 @@ const columns = [projects.filter((p) => p.n % 2 === 1), projects.filter((p) => p
                       </>
                     ))}
                   </p>
-                  <h3 class="project-card__title text-body-lg">{project.title}</h3>
+                  <h3 class="project-card__title text-h2">{project.title}</h3>
+                </div>
+                <dl class="project-card__impact">
+                  {project.impact.map(([value, label]) => (
+                    <div class="project-card__metric">
+                      <dt class="text-h2">{value}</dt>
+                      <dd class="text-body">{label}</dd>
+                    </div>
+                  ))}
+                </dl>
                 </div>
               </Card>
               );

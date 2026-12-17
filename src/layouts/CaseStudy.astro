@@ -141,7 +141,6 @@ const ICONS: Record<string, string[]> = {
               </figure>
               <div class="case-hero__text">
                 <h1 class:list={['case-title text-h1', tbd(data.title) && 'is-tbd']}>{data.title}</h1>
-                <hr class="case-divider" />
                 <dl class="case-facts">
                   {facts.map(([label, value]) => (
                     <div>
@@ -150,26 +149,27 @@ const ICONS: Record<string, string[]> = {
                     </div>
                   ))}
                 </dl>
-                {data.metrics.length > 0 && (
-                  <>
-                    <hr class="case-divider" />
-                    <dl class="case-metrics">
-                      {data.metrics.map((metric) => (
-                        <div class="case-metric">
-                          <dt class:list={['case-metric__value text-h3', tbd(metric.value) && 'is-tbd']}>{metric.value}</dt>
-                          <dd class:list={['case-metric__label text-body', tbd(metric.label) && 'is-tbd']}>{metric.label}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </>
-                )}
               </div>
             </header>
 
             <section class="case-section" id="overview" aria-labelledby="overview-title" data-toc-section>
-              <div class="case-intro">
+              <div class="case-intro case-split">
                 <h2 class="case-section__title text-h1" id="overview-title">Overview</h2>
-                <p class:list={['case-lead text-body', tbd(data.overview.body) && 'is-tbd']}>{data.overview.body}</p>
+                <div class="case-split__body">
+                  {data.overview.body.split(/\n\s*\n/).map((paragraph) => (
+                    <p class:list={['case-lead text-body', tbd(paragraph) && 'is-tbd']}>{paragraph}</p>
+                  ))}
+                  {data.metrics.length > 0 && (
+                    <dl class="case-impact">
+                      {data.metrics.map((metric) => (
+                        <div class="case-metric">
+                          <dt class:list={['case-metric__value text-h2', tbd(metric.value) && 'is-tbd']}>{metric.value}</dt>
+                          <dd class:list={['case-metric__label text-body', tbd(metric.label) && 'is-tbd']}>{metric.label}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
               </div>
               {data.overview.visuals.map((block) => (
                 isPair(block) ? (
@@ -250,6 +250,7 @@ const ICONS: Record<string, string[]> = {
                 <ol class="case-steps">
                   {section.steps.map((step, i) => (
                     <li class="case-step">
+                      <div class="case-split case-step__top">
                       <div class="case-step__head">
                         <p class="case-step__number text-meta">{`${s + 1}.${i}`}</p>
                         <h3 class:list={['case-step__title text-h3', tbd(step.title) && 'is-tbd']}>{step.title}</h3>
@@ -257,7 +258,12 @@ const ICONS: Record<string, string[]> = {
                           <p class:list={['case-step__principle text-meta', tbd(step.principle) && 'is-tbd']}>{step.principle}</p>
                         )}
                       </div>
-                      <p class:list={['case-step__body text-body', tbd(step.body) && 'is-tbd']}>{step.body}</p>
+                      <div class="case-split__body">
+                        {step.body.split(/\n\s*\n/).map((paragraph) => (
+                          <p class:list={['case-step__body text-body', tbd(paragraph) && 'is-tbd']}>{paragraph}</p>
+                        ))}
+                      </div>
+                      </div>
                       {step.visuals.map((block) => (
                         isPair(block) ? (
                           <div class="case-pair">
@@ -324,11 +330,13 @@ const ICONS: Record<string, string[]> = {
             <section class="case-section" id="takeaways" aria-labelledby="takeaways-title" data-toc-section>
               <h2 class="case-section__title text-h1" id="takeaways-title">Key takeaways</h2>
               {data.takeaways.map((takeaway) => (
-                <div class="case-takeaway">
+                <div class="case-takeaway case-split">
                   <h3 class:list={['case-takeaway__title text-h3', tbd(takeaway.title) && 'is-tbd']}>{takeaway.title}</h3>
-                  {takeaway.body.split(/\n\s*\n/).map((paragraph) => (
-                    <p class:list={['case-takeaway__body text-body', tbd(paragraph) && 'is-tbd']}>{paragraph}</p>
-                  ))}
+                  <div class="case-split__body">
+                    {takeaway.body.split(/\n\s*\n/).map((paragraph) => (
+                      <p class:list={['case-takeaway__body text-body', tbd(paragraph) && 'is-tbd']}>{paragraph}</p>
+                    ))}
+                  </div>
                 </div>
               ))}
             </section>

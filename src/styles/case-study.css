@@ -1231,3 +1231,109 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
   color: var(--color-stone-900);
   text-wrap: pretty;
 }
+
+/* ===== New structure, Figma "Inner Page — Leta M-Pesa Mini App (Final)" 4549:3999 (Dec 17) =====
+   Everything left-aligned on the 1024 column. Overview, each chapter and each takeaway split into
+   two 496 columns 32 apart from 1024 up (heading left, text right); below that they stack, 16 apart.
+   The impact metrics left the hero and sit under the overview text, split by 1px dividers. */
+.case-hero,
+.case-hero__text,
+.case-intro,
+.case-takeaway,
+.finding {
+  align-items: stretch;
+  text-align: left;
+}
+
+.case-section__title,
+.case-title {
+  text-align: left;
+}
+
+.case-hero::after,
+.case-section + .case-section::before,
+.case-divider {
+  width: 100%;
+}
+
+.case-lead,
+.case-takeaway__title,
+.case-takeaway__body {
+  width: auto;
+}
+
+.case-facts {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 32px;
+  justify-content: stretch;
+}
+
+.case-split {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.case-split__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .case-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+    align-items: start;
+  }
+}
+
+.case-step__head {
+  align-self: stretch;
+  align-items: flex-start;
+  text-align: left;
+  max-width: none;
+}
+
+.case-step__title {
+  color: var(--color-lime-600);
+}
+
+.case-step__body {
+  margin: 0;
+  width: auto;
+  text-align: left;
+}
+
+.case-impact {
+  margin: 8px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 20px;
+}
+
+.case-impact .case-metric {
+  gap: 4px;
+}
+
+.case-impact .case-metric + .case-metric {
+  padding-left: 20px;
+  border-left: 1px solid var(--color-stone-200);
+}
+
+.case-impact .case-metric__value {
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-line-height);
+}
+
+.case-impact .case-metric__label {
+  color: var(--color-stone-700);
+}
+
+.case-visual figcaption {
+  text-align: left;
+}
