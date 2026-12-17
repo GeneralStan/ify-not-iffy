@@ -91,6 +91,7 @@
   --color-shadow-25: rgba(10,10,10,0.25);
   --color-highlight-10: rgba(250,250,250,0.10);
   --color-lime-300-60: rgba(191,229,77,0.60);
+  --color-border-divider: rgba(204,204,204,0.80);
 
   /* Radius, stroke */
   --shadow-button-primary-hover: inset 0 8px 20px 0 rgba(141,166,59,0.50);

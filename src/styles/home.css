@@ -796,7 +796,8 @@
    One column, cards 48 apart. 1240x448: Stone/50 (Hover Stone/100), radius 8, padding 24. From 900
    up: the 580x400 Tile and the text side by side as two equal halves 32 apart, the text a column
    with the eyebrow + H2 Lead title at the top and the Impact row (H2 Lead over Body Stone/700, 20
-   apart, split by 68-tall Alpha/Border/Divider lines) at the bottom. Below 900 they stack. */
+   apart, split by Alpha/Border/Divider lines) at the bottom. The home instances set the metric
+   values in Heading/H3 (Geist 24/32), overriding the component's H2 Lead. Below 900 they stack. */
 .card-board,
 .card-column {
   gap: 48px;
@@ -881,21 +882,11 @@
   gap: 4px;
 }
 
-/* The divider is a 68-tall line centred on the metric, not the metric's own height. */
+/* Figma: a 1px Alpha/Border/Divider line the full height of the row, 20 from the metric on each
+   side (the row gap, then this padding). */
 .project-card__metric + .project-card__metric {
-  position: relative;
   padding-left: 20px;
-}
-
-.project-card__metric + .project-card__metric::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 1px;
-  height: 68px;
-  translate: 0 -50%;
-  background: rgba(227, 227, 227, 0.6); /* Alpha/Border/Divider */
+  border-left: 1px solid var(--color-border-divider);
 }
 
 .project-card__metric dt {
