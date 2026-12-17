@@ -106,13 +106,13 @@
 }
 
 .hero-title .amber {
-  /* Figma uses a raw #FDC45E (no variable): a light amber between Amber/200 and Amber/300. */
-  color: #fdc45e;
+  /* Figma Accent/Amber (#FDC45E). */
+  color: var(--color-accent-amber);
 }
 
-/* "products": Figma uses a raw #DA9BE5 (no variable), a lilac between Plum/300 and Plum/400. */
+/* "products": Figma Accent/Plum (#DA9BE5). */
 .hero-title .lilac {
-  color: #da9be5;
+  color: var(--color-accent-plum);
 }
 
 /* At-sea polaroid on "experiences": the 74x83 card (Figma crops the middle 64.5% of the 512x576 PNG),
@@ -793,18 +793,18 @@
 }
 
 /* ===== Figma "Case Study Card 3" (4553:4748, Dec 17), on Home 4547:2881 =====
-   One column, cards 64 apart. Stone/50 (Hover Stone/100), radius 8, padding 24. From 900 up: the
-   Tile (image) and the text side by side as two equal halves 32 apart, the text a column with the
-   eyebrow + H2 Lead title at the top and the Impact row (H2 Lead over Body Stone/700, 20 apart,
-   split by Alpha/Border/Divider lines) at the bottom. Below 900 they stack. */
+   One column, cards 48 apart. 1240x448: Stone/50 (Hover Stone/100), radius 8, padding 24. From 900
+   up: the 580x400 Tile and the text side by side as two equal halves 32 apart, the text a column
+   with the eyebrow + H2 Lead title at the top and the Impact row (H2 Lead over Body Stone/700, 20
+   apart, split by 68-tall Alpha/Border/Divider lines) at the bottom. Below 900 they stack. */
 .card-board,
 .card-column {
-  gap: 64px;
+  gap: 48px;
 }
 
 @media (min-width: 768px) {
   .card-column {
-    gap: 64px;
+    gap: 48px;
   }
 
   .card-column--2 {
@@ -836,8 +836,20 @@
 }
 
 .project-card__media {
-  aspect-ratio: 580 / 340;
+  aspect-ratio: 580 / 400;
   border-radius: 4px;
+}
+
+/* Card 1: the Deliveries video sits on the Tile's own colour (Figma Accent/Coral), where Figma
+   places its screenshot. The image cards carry their tile colour in the exported still. */
+.project-card__media--tile {
+  background: var(--tile);
+  border-color: transparent;
+}
+
+/* The video box's own Stone/100 would cover the tile. */
+.project-card__media--tile > .study-media.study-media--card {
+  background: transparent;
 }
 
 .project-card__text {
@@ -869,9 +881,21 @@
   gap: 4px;
 }
 
+/* The divider is a 68-tall line centred on the metric, not the metric's own height. */
 .project-card__metric + .project-card__metric {
+  position: relative;
   padding-left: 20px;
-  border-left: 1px solid rgba(227, 227, 227, 0.6);
+}
+
+.project-card__metric + .project-card__metric::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 68px;
+  translate: 0 -50%;
+  background: rgba(227, 227, 227, 0.6); /* Alpha/Border/Divider */
 }
 
 .project-card__metric dt {

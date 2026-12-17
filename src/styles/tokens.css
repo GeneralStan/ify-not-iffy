@@ -84,6 +84,9 @@
   --color-amber-800: #673C0B;
   --color-amber-900: #351E06;
   --color-amber-950: #1B0F03;
+  --color-accent-amber: #FDC45E;
+  --color-accent-plum: #DA9BE5;
+  --color-accent-coral: #FF6167;
   --color-shadow-10: rgba(10,10,10,0.10);
   --color-shadow-25: rgba(10,10,10,0.25);
   --color-highlight-10: rgba(250,250,250,0.10);

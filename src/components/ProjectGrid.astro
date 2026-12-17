@@ -16,6 +16,8 @@ const projects = [
     tags: ['Leta Technologies', 'Web'],
     title: 'Building Leta’s design system & core features to improve usability',
     impact: [['98%', 'Task success rate'], ['+20%', 'Orders delivered'], ['100+', 'Components built']],
+    // Figma Case Study Card 3, Tile: Accent/Coral behind the Deliveries video.
+    tile: 'var(--color-accent-coral)',
     video: {
       src: '/work/leta-design-system/preview.mp4',
       poster: '/work/leta-design-system/preview-poster.jpg',
@@ -57,7 +59,9 @@ const projects = [
   impact: [string, string][];
   n: number;
   video?: { src: string; poster: string; screen: boolean };
-  /** A still exported from the Figma card's Images slot (572x400 at 2x). */
+  /** The Tile's background colour (a colour token), for a card whose tile holds a video. */
+  tile?: string;
+  /** A still exported from the Figma card's Images slot (572x400 at 2x; the 580x400 Tile crops ~1%). */
   image?: string;
   /** The drawer hero's image, for the card-to-hero glide to fade into. */
   hero?: string;
@@ -96,7 +100,8 @@ const columns = [projects];
                 style={`--order: ${project.n}; --reveal-delay: ${c * 110}ms`}
               >
                 <div
-                  class:list={['project-card__media', project.video && !project.video.screen && 'project-card__media--phone', project.image && 'project-card__media--image']}
+                  class:list={['project-card__media', project.video && !project.video.screen && 'project-card__media--phone', project.image && 'project-card__media--image', project.tile && 'project-card__media--tile']}
+                  style={project.tile ? `--tile: ${project.tile}` : undefined}
                   data-skeleton
                   data-hero={project.hero ? withBase(project.hero) : undefined}
                 >

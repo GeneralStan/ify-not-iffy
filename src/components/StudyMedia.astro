@@ -70,10 +70,11 @@ const frameShape = mobile ? mobile.box : phones?.length ? [1024, tall] : undefin
 const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(3)}%`;
 
 /* Where the browser window sits in each box (Figma px). Hero: Figma 4192:24709, 774 wide, centred,
-   95 down. Work card: Case Study Card 4094:775, 523 wide, 24 from each side, 94 down. Demo: the whole
-   window with 40 around it. Static screens: their own Figma rectangles (`frames`). */
-const boxWidth = box?.[0] ?? (frame === 'card' ? 572 : 1024);
-const videoSpot = demo ? { x: 40, y: 40, w: 944 } : frame === 'card' ? { x: 24.5, y: 94, w: 523 } : { x: 125, y: 95, w: 774 };
+   95 down. Work card: Case Study Card 3 (4553:4748), the 580x400 Tile's screenshot, 523 wide, 28 in,
+   94 down. Demo: the whole window with 40 around it. Static screens: their own Figma rectangles
+   (`frames`). */
+const boxWidth = box?.[0] ?? (frame === 'card' ? 580 : 1024);
+const videoSpot = demo ? { x: 40, y: 40, w: 944 } : frame === 'card' ? { x: 28, y: 94, w: 523 } : { x: 125, y: 95, w: 774 };
 const place = (s: { x: number; y: number; w: number }) =>
   `left: ${((s.x / boxWidth) * 100).toFixed(3)}%; top: ${((s.y / boxWidth) * 100).toFixed(3)}cqw; width: ${((s.w / boxWidth) * 100).toFixed(3)}%;`;
 const framedVideo = kind === 'video' && (screen || demo);
