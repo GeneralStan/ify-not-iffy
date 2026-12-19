@@ -9,14 +9,14 @@ import shot from '../assets/home/project-screenshot-2026-11-17.png';
 
 const shotSrc = assetSrc(shot);
 
-// Figma Home 4068:6024 / Work 4026:926. Cards 1 and 3 sit in the left column; 2 and 4 in the right, 124px lower.
+// Figma Home 4570:2887, Case Study Card 4 (4569:2840). Cards 1 and 3 sit in the left column; 2 and 4 in the right, 124px lower.
 const projects = [
   {
     slug: 'leta-design-system',
     tags: ['Leta Technologies', 'Web'],
     title: 'Building Leta’s design system & core features to improve usability',
     impact: [['98%', 'Task success rate'], ['+20%', 'Orders delivered'], ['100+', 'Components built']],
-    // Figma Case Study Card 3, Tile: Accent/Coral behind the Deliveries video.
+    // Figma Case Study Card 4, Tile: Accent/Coral behind the Deliveries video.
     tile: 'var(--color-accent-coral)',
     video: {
       src: '/work/leta-design-system/preview.mp4',
@@ -29,8 +29,8 @@ const projects = [
     tags: ['Leta Technologies', 'Mobile'],
     title: 'Boosting conversion on the Leta Express M-Pesa mini-app',
     impact: [['69%', 'Faster time to value'], ['3x', 'Conversion rate']],
-    // Figma Case Study Card 4094:776 (Images slot) and the drawer hero (4307:55907).
-    image: '/work/leta-mpesa/card.webp',
+    // Figma Home 4570:3142, the Tile (Amber phones), exported at 2x; the drawer hero is 4307:55907.
+    image: '/work/leta-mpesa/tile.webp',
     hero: '/work/leta-mpesa/hero.webp',
   },
   {
@@ -38,8 +38,8 @@ const projects = [
     tags: ['Leta Technologies', 'Mobile'],
     title: 'Redesigning the Driver App to boost driver retention & order delivery times',
     impact: [['99.2%', 'Delivery rate'], ['65%', 'Driver retention']],
-    // Figma 4094:777, State=Coming Soon: the slot at 60% (baked onto Neutral/0) and the badge.
-    image: '/work/leta-driver-app/card.webp',
+    // Figma Home 4570:3152, the Tile (Plum phones), exported at 2x.
+    image: '/work/leta-driver-app/tile.webp',
     comingSoon: true,
   },
   {
@@ -47,30 +47,29 @@ const projects = [
     tags: ['Crunchr', 'Mobile'],
     title: 'Enabling delivery of everyday essentials within 30 minutes',
     impact: [['28 mins', 'Average delivery time'], ['5x', 'Faster pickup time'], ['4.6', 'Store rating']],
-    // Figma 4094:778, State=Coming Soon (the iPhone video stays on the case study page).
-    image: '/work/crunchr/card.webp',
+    // Figma Home 4570:3162, the Tile (light blue iPhone), exported at 2x.
+    image: '/work/crunchr/tile.webp',
     comingSoon: true,
   },
 ].map((project, index) => ({ ...project, n: index + 1 })) as Array<{
   slug: string;
   tags: string[];
   title: string;
-  /** Figma Case Study Card 3 (4553:4748), Impact slot: up to three [value, label] metrics. */
+  /** Up to three [value, label] metrics. Kept for the case studies; Case Study Card 4 doesn't show them. */
   impact: [string, string][];
   n: number;
   video?: { src: string; poster: string; screen: boolean };
   /** The Tile's background colour (a colour token), for a card whose tile holds a video. */
   tile?: string;
-  /** A still exported from the Figma card's Images slot (572x400 at 2x; the 580x400 Tile crops ~1%). */
+  /** The Figma card's whole 556x400 Tile, exported at 2x with its colour. */
   image?: string;
   /** The drawer hero's image, for the card-to-hero glide to fade into. */
   hero?: string;
-  /** State=Coming Soon: dimmed preview, the Coming Soon badge, and the card doesn't open. */
+  /** Coming Soon: the badge on the tile, and the card doesn't open. */
   comingSoon?: boolean;
 }>;
 
-// Figma Home 4547:2881: one column, cards stacked in reading order.
-const columns = [projects];
+const columns = [projects.filter((p) => p.n % 2 === 1), projects.filter((p) => p.n % 2 === 0)];
 ---
 
 <section class="projects" id="work" data-section="work">
@@ -133,14 +132,6 @@ const columns = [projects];
                   </p>
                   <h3 class="project-card__title text-h2">{project.title}</h3>
                 </div>
-                <dl class="project-card__impact">
-                  {project.impact.map(([value, label]) => (
-                    <div class="project-card__metric">
-                      <dt class="text-h3">{value}</dt>
-                      <dd class="text-body">{label}</dd>
-                    </div>
-                  ))}
-                </dl>
                 </div>
               </Card>
               );

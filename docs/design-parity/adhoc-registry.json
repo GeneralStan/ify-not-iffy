@@ -1,0 +1,14 @@
+{
+  "components": [
+    {
+      "name": "Case Study Card 4",
+      "sourceFiles": ["Ify's Portfolio (1nrQlpnE7wKVnb57KlmhYf)"],
+      "nodeId": "4569:2840",
+      "description": "Stone/50 card, radius 8, padding 24; a 556x400 coloured Tile slot holding a screenshot or phones; under it a Meta/Medium 'Company · Platform' line and an H2 Lead title. Hover: Stone/100 fill.",
+      "firstSeen": "2026-12-19",
+      "occurrences": 4,
+      "usedIn": ["Home 4570:2887 (Projects grid, 4 instances)"],
+      "implementedAs": "src/components/ProjectGrid.astro"
+    }
+  ]
+}

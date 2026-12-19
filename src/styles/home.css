@@ -792,30 +792,33 @@
   }
 }
 
-/* ===== Figma "Case Study Card 3" (4553:4748, Dec 17), on Home 4547:2881 =====
-   One column, cards 48 apart. 1240x448: Stone/50 (Hover Stone/100), radius 8, padding 24. From 900
-   up: the 580x400 Tile and the text side by side as two equal halves 32 apart, the text a column
-   with the eyebrow + H2 Lead title at the top and the Impact row (H2 Lead over Body Stone/700, 20
-   apart, split by Alpha/Border/Divider lines) at the bottom. The home instances set the metric
-   values in Heading/H3 (Geist 24/32), overriding the component's H2 Lead. Below 900 they stack. */
-.card-board,
-.card-column {
-  gap: 48px;
+/* ===== Figma "Case Study Card 4" (4569:2840, Dec 19), on Home 4570:2887 =====
+   Two columns of 604, 32 apart; the right column starts 124 lower; cards in a column 100 apart.
+   Card: Stone/50 (Hover Stone/100), radius 8, padding 24; the 556x400 Tile (radius 4), 32, then the
+   Meta/Medium eyebrow (Stone/700) and the H2 Lead title (Neutral/950), 8 apart. Phones: one column
+   in reading order. Coming Soon cards keep the badge on the tile and don't open. */
+.card-board {
+  gap: 24px;
 }
 
 @media (min-width: 768px) {
+  .card-board {
+    gap: clamp(20px, 2.6vw, 32px);
+  }
+
   .card-column {
-    gap: 48px;
+    gap: clamp(32px, 7vw, 100px);
   }
 
   .card-column--2 {
-    padding-top: 0;
+    padding-top: clamp(48px, 8.6vw, 124px);
   }
 }
 
+/* Figma's edge is inside the card, so 23 + the 1px edge puts the content 24 in. */
 .project-card {
-  padding: 24px;
-  gap: 24px;
+  padding: 23px;
+  gap: 32px;
   background: var(--color-stone-50);
   border-color: var(--color-stone-50);
   transition-property: background-color, border-color;
@@ -837,7 +840,7 @@
 }
 
 .project-card__media {
-  aspect-ratio: 580 / 400;
+  aspect-ratio: 556 / 400;
   border-radius: 4px;
 }
 
@@ -853,56 +856,7 @@
   background: transparent;
 }
 
-.project-card__text {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 24px;
-  min-width: 0;
-}
-
 .project-card__tags {
   color: var(--color-stone-700);
 }
 
-.project-card__title {
-  text-wrap: balance;
-}
-
-.project-card__impact {
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 20px;
-}
-
-.project-card__metric {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* Figma: a 1px Alpha/Border/Divider line the full height of the row, 20 from the metric on each
-   side (the row gap, then this padding). */
-.project-card__metric + .project-card__metric {
-  padding-left: 20px;
-  border-left: 1px solid var(--color-border-divider);
-}
-
-.project-card__metric dt {
-  color: var(--color-stone-900);
-  font-variant-numeric: tabular-nums;
-}
-
-.project-card__metric dd {
-  margin: 0;
-  color: var(--color-stone-700);
-}
-
-@media (min-width: 900px) {
-  .project-card {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px;
-  }
-}
