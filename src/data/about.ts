@@ -81,3 +81,24 @@ export const experience: Array<{
     ],
   },
 ];
+
+/**
+ * Skills board (src/components/SkillBoard.astro): each skill on a pinned paper (Figma Group 37272,
+ * "My Work", on Site Pages). Positions are fixed so the board always looks composed: `x`/`y` place a
+ * paper's top-left corner as a % of the board (desktop board 1040 x 440), `px`/`py` on phones and
+ * tablets (board up to 560 wide, 358 : 560), and `r` is its tilt in degrees.
+ */
+export const skills: { label: string; x: number; y: number; px: number; py: number; r: number }[] = [
+  { label: 'Product design', x: 6, y: 10, px: 3, py: 3, r: -6 },
+  { label: 'Design systems', x: 27, y: 22, px: 52, py: 5, r: 4 },
+  { label: 'Design engineering', x: 50, y: 4, px: 5, py: 19, r: -3 },
+  { label: 'Prototyping', x: 78, y: 16, px: 62, py: 22, r: 7 },
+  { label: 'Interaction design', x: 3, y: 46, px: 2, py: 36, r: 5 },
+  { label: 'Motion design', x: 31, y: 52, px: 58, py: 38, r: -8 },
+  { label: 'User research', x: 55, y: 38, px: 8, py: 52, r: 3 },
+  { label: 'UX strategy', x: 80, y: 50, px: 56, py: 54, r: -5 },
+  { label: 'Figma', x: 10, y: 80, px: 4, py: 86, r: -4 },
+  { label: 'Claude Code', x: 25, y: 74, px: 4, py: 69, r: 6 },
+  { label: 'Front-end (HTML/CSS/TS)', x: 46, y: 80, px: 30, py: 84, r: -2 },
+  { label: 'Accessibility', x: 79, y: 82, px: 54, py: 70, r: 8 },
+];

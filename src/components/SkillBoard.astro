@@ -1,0 +1,220 @@
+---
+/**
+ * Skills board on About: each skill written on a paper pinned to the board (Figma Group 37272 on
+ * Site Pages: #FEF9F0 torn-edge paper, a hard 10px Lime/950 shadow, Geist Mono SemiBold 16/24, a red
+ * pushpin). Positions and tilts come from src/data/about.ts. Behaviour (src/scripts/skill-board.ts):
+ * - Scrolling into view, the papers are pinned on one after another.
+ * - Hover: a paper grows to 1.2x and comes to the front.
+ * - Tap or click: it swings on its pin and settles.
+ * - Drag (mouse straight away; touch after holding about 0.3s): it moves and stays where it is
+ *   dropped, inside the board, until the page reloads.
+ * - Reduced motion: no entrance and no swing. Screen readers get the plain list.
+ */
+import { skills } from '../data/about';
+
+const paperPath =
+  'M81.3828 43.5189L100.798 43.984L98.4489 33.5556L100 22.519L98.541 11.9L100 1.51896L75.0305 2.49411L49.9219 1.51896L24.0455 1.89252L10.5722 0L0 1.51896L1.65967 14.3987L1.62565 26.5119L5.57302 25.5519L2.20027 27.8633L0 43.5189L13.3903 42.3029L31.1101 42.7736L49.0498 43.7801L65.8068 43.1056L81.3828 43.5189Z';
+---
+
+<section class="skills" aria-labelledby="skills-title">
+  <h2 class="section-title text-h1" id="skills-title" data-reveal="soft">Skills</h2>
+  <ul class="skill-board" data-skill-board>
+    {
+      skills.map((skill, i) => (
+        <li
+          class="skill"
+          style={`--x: ${skill.x}%; --y: ${skill.y}%; --px: ${skill.px}%; --py: ${skill.py}%; --r: ${skill.r}deg; --i: ${i};`}
+          data-skill
+        >
+          <span class="skill__drop">
+            <span class="skill__swing" data-skill-swing>
+              <span class="skill__paper">
+                <svg class="skill__sheet skill__sheet--shadow" viewBox="0 0 101 44" preserveAspectRatio="none" aria-hidden="true">
+                  <path d={paperPath} />
+                </svg>
+                <svg class="skill__sheet" viewBox="0 0 101 44" preserveAspectRatio="none" aria-hidden="true">
+                  <path d={paperPath} />
+                </svg>
+                <span class="skill__label">{skill.label}</span>
+              </span>
+            </span>
+            <svg class="skill__pin" viewBox="0 0 26 26" width="26" height="26" aria-hidden="true">
+              <path d="M16.6328 21.9532C17.1156 21.7569 17.1314 21.2945 16.9352 20.8118L12.4114 9.06159C12.2152 8.57884 11.6648 8.34656 11.182 8.54279C10.6993 8.73901 10.467 9.28941 10.6632 9.77216L15.6199 21.3464C15.8161 21.8291 16.1501 22.1494 16.6328 21.9532Z" fill="#0B0A09" />
+              <path d="M12.5023 11.8002C10.2908 12.6991 7.76937 11.635 6.87048 9.42353C5.97158 7.21203 7.03565 4.69056 9.24715 3.79166C11.4587 2.89276 13.9801 3.95684 14.879 6.16834C15.7779 8.37984 14.7139 10.9013 12.5023 11.8002Z" fill="#AB1F18" />
+              <path d="M13.3925 5.75438C13.1607 6.09292 12.5063 6.04801 11.9308 5.65408C11.3553 5.26015 11.0767 4.66636 11.3084 4.32782C11.5401 3.98928 12.1945 4.03419 12.77 4.42812C13.3455 4.82205 13.6242 5.41584 13.3925 5.75438Z" fill="#FEF3CD" />
+            </svg>
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .skills {
+    width: min(1040px, calc(100% - 32px));
+    margin: 96px auto 0;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .skills > .section-title {
+    text-align: center;
+  }
+
+  .skill-board {
+    position: relative;
+    width: min(560px, 100%);
+    aspect-ratio: 358 / 560;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+  }
+
+  .skill {
+    --dx: 0px;
+    --dy: 0px;
+    position: absolute;
+    left: var(--px);
+    top: var(--py);
+    translate: var(--dx) var(--dy);
+    z-index: var(--z, 1);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .skill.is-held {
+    z-index: 1001;
+    cursor: grabbing;
+  }
+
+  .skill__drop {
+    position: relative;
+    display: block;
+  }
+
+  /* Hangs from its pin: the pin sits a little right of centre, 4px into the paper. */
+  .skill__swing {
+    display: block;
+    rotate: var(--r);
+    transform-origin: 55% 4px;
+  }
+
+  .skill__paper {
+    position: relative;
+    display: block;
+    padding: 8px 12px;
+    cursor: grab;
+    transform-origin: 55% 4px;
+    transition: scale 0.25s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .skill__sheet {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .skill__sheet path {
+    fill: #fef9f0;
+  }
+
+  /* Figma: a drop shadow 10 right and 10 down, no blur, Lime/950. */
+  .skill__sheet--shadow {
+    inset: 10px -10px -10px 10px;
+  }
+
+  .skill__sheet--shadow path {
+    fill: var(--color-lime-950);
+  }
+
+  .skill__label {
+    position: relative;
+    display: block;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: 24px;
+    letter-spacing: -0.02em;
+    color: var(--color-lime-950);
+  }
+
+  .skill__pin {
+    position: absolute;
+    left: 55%;
+    top: -18px;
+    margin-left: -13px;
+    pointer-events: none;
+    filter: drop-shadow(1px 2px 1px rgba(4, 5, 1, 0.25));
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .skill:hover {
+      z-index: 1000;
+    }
+
+    .skill:hover .skill__paper {
+      scale: 1.2;
+    }
+  }
+
+  /* Entrance: each paper is pressed onto the board, one after another. */
+  :global(.skills-ready) .skill-board:not(.is-pinned) .skill__drop {
+    opacity: 0;
+    translate: 0 -20px;
+    scale: 1.08;
+  }
+
+  :global(.skills-ready) .skill__drop {
+    transition:
+      opacity 0.3s ease calc(var(--i) * 60ms),
+      translate 0.45s cubic-bezier(0.2, 0, 0, 1) calc(var(--i) * 60ms),
+      scale 0.45s cubic-bezier(0.2, 0, 0, 1) calc(var(--i) * 60ms);
+  }
+
+  @media (min-width: 1024px) {
+    .skills {
+      margin-top: 156px;
+      gap: 56px;
+    }
+
+    .skill-board {
+      width: 100%;
+      aspect-ratio: 1040 / 440;
+    }
+
+    .skill {
+      left: var(--x);
+      top: var(--y);
+    }
+
+    .skill__paper {
+      padding: 10px 17px;
+    }
+
+    .skill__label {
+      font-size: 16px;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .skills > .section-title {
+      font-size: 24px;
+      line-height: 32px;
+      letter-spacing: -0.36px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skill__paper,
+    :global(.skills-ready) .skill__drop {
+      transition: none;
+    }
+  }
+</style>

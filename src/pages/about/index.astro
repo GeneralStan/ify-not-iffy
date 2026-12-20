@@ -1,6 +1,7 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import Polaroid from '../../components/Polaroid.astro';
+import SkillBoard from '../../components/SkillBoard.astro';
 import { aboutIntro, aboutStrip, experience } from '../../data/about';
 ---
 
@@ -55,6 +56,8 @@ import { aboutIntro, aboutStrip, experience } from '../../data/about';
       </div>
     </div>
 
+    <SkillBoard />
+
     <div class="experience">
       <h2 class="section-title text-h1" data-reveal="soft">Experience</h2>
       <ol class="experience-list">
@@ -87,6 +90,10 @@ import { aboutIntro, aboutStrip, experience } from '../../data/about';
 
 <script>
   import { startAboutArc } from '../../scripts/about-arc';
+  import { startSkillBoard } from '../../scripts/skill-board';
+
+  const skillBoard = document.querySelector<HTMLElement>('[data-skill-board]');
+  if (skillBoard) startSkillBoard(skillBoard);
 
   const strip = document.querySelector<HTMLElement>('[data-about-strip]');
   if (strip) startAboutArc(strip);

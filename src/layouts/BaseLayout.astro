@@ -80,9 +80,14 @@ import geistSans from '../../node_modules/geist/dist/fonts/geist-sans/Geist-Vari
       // never waits for the script bundle: everything starts hidden, then the nav slides down from
       // the top and the hero follows. It starts once the display font is ready (or after 1.2s at most),
       // and a 2.5s fallback plays the same animation rather than just showing things, so nothing pops.
-      // Reduced motion: no intro.
+      // Reduced motion: no intro. It is also only for arriving at the site: coming from another page of
+      // it (the Work tab, the name) or straight to a section (/#work), the toolbar and hero are already
+      // there, so the pill can slide across instead of the whole nav dropping in again.
       (function () {
         if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var fromSite = false;
+        try { fromSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+        if (fromSite || location.hash) return;
         var root = document.documentElement;
         root.classList.add('intro-wait');
         var started = false;
