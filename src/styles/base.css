@@ -137,8 +137,8 @@ a {
    The browser keeps a snapshot of the old page and morphs it into the new one, no router needed,
    so the site's inline scripts run as on any page load. Firefox and older browsers just load.
    - The glass nav and the name stay put: each has its own name, so it is never part of the swap.
-   - The selected tab's pill slides from the old tab to the new one (the default morph of a named
-     element between its two positions), on the same curve.
+   - The selected tab's pill slides from the old tab to the new one, leading edge first (drawn live
+     on the new page by src/scripts/glass-nav.ts).
    - The page underneath fades out with a 4px drop, softer than its entrance, and the new page
      fades in rising 8px. Only opacity and transform animate.
    - Reduced motion: no transition at all. */
@@ -150,8 +150,14 @@ a {
   view-transition-name: site-nav;
 }
 
-.glass-nav__pill {
-  view-transition-name: site-nav-pill;
+/* The toolbar shows only the new page's, live, so its pill can slide from the old tab to the new
+   one (src/scripts/glass-nav.ts) instead of a stretched picture of it morphing across. */
+::view-transition-old(site-nav) {
+  display: none;
+}
+
+::view-transition-new(site-nav) {
+  animation: none;
 }
 
 .site-header {

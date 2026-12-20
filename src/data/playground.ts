@@ -9,7 +9,7 @@
  * Filtering keeps only the matching pieces and lays them out again with the same row order.
  *
  * Tiles (Figma component "Playground Tile"): Stone/50, the preview centred with at least 40 clear
- * around it on desktop, and a one-line caption 16 below it. Add a piece with `image` (an imported
+ * around it on desktop. The caption sits 12 below the tile, outside it. Add a piece with `image` (an imported
  * asset) or `video` (files in public/, played by StudyMedia), and `aspect` (width / height of the
  * preview) so it sits in the tile uncropped.
  */
@@ -17,8 +17,8 @@ import type { ImageMetadata } from 'astro';
 import type { Finish } from '../lib/device';
 
 export const playgroundHead = {
-  title: 'Built in my spare time',
-  lead: '1M+ tokens burnt, 7,000 Github commits & counting',
+  title: 'Playground',
+  lead: 'Client work, side projects and explorations',
 };
 
 export const categories = ['Motion', 'Product', 'Illustration'] as const;
@@ -34,6 +34,8 @@ export const rowPattern: { desktop: RowType[]; mobile: RowType[] } = {
 
 export interface Piece {
   title: string;
+  /** The one line shown under the tile. */
+  caption: string;
   categories: Category[];
   /** Preview width / height; the preview is fitted inside the tile without cropping. */
   aspect: number;
@@ -61,7 +63,7 @@ export interface Piece {
   /** Two rendered clips, an opening then a loop (src/components/EnterLoop.astro): the files' name. */
   clips?: { name: string; phone?: boolean };
   /** A component of its own that fills the tile. */
-  live?: 'voice' | 'godzilla' | 'neuf' | 'oma' | 'safari';
+  live?: 'voice' | 'godzilla' | 'oma' | 'safari';
   /** What a live piece is, for people who can't see it. */
   about?: string;
   /** Rises into place from a tilt, once, when it comes into view. */
@@ -77,7 +79,7 @@ export const pieces: Piece[] = [
   {
     // Face scan: the "Start face scan" onboarding screen (wrinkle, acne and oily-skin nodes pinned to a
     // smiling, winking face), 4 s loop. The screen alone, cropped from playground-sims/face-scan's render.
-    title: 'Face scan',
+    title: 'Face scan', caption: 'Onboarding face scan for a skincare app',
     categories: ['Motion', 'Product'],
     aspect: 960 / 1232,
     transparent: true,
@@ -89,11 +91,11 @@ export const pieces: Piece[] = [
       poster: '/playground/face-scan-poster.webp',
     },
   },
-  { title: 'Medal badges', categories: ['Motion', 'Illustration'], aspect: 1, badges: true },
+  { title: 'Medal badges', caption: 'Reward Badges', categories: ['Motion', 'Illustration'], aspect: 1, badges: true },
   {
     // Clutch app icon (owner's Icon Composer artwork) on a Home Screen, in our own phone frame, cropped to
     // its corner. playground-sims/clutch-icon. The phone crop is framed for its taller tile.
-    title: 'Clutch app icon',
+    title: 'Clutch app icon', caption: 'App icon for Clutch, made in Icon Composer',
     categories: ['Product', 'Illustration'],
     aspect: 604 / 520,
     edge: true,
@@ -102,7 +104,7 @@ export const pieces: Piece[] = [
   {
     // LETA Express home entrance, recorded from playground-sims/leta-express with no background:
     // VP9-alpha WebM and HEVC-alpha MP4, 640x822 (record.mjs --bg transparent).
-    title: 'LETA Express home entrance',
+    title: 'LETA Express home entrance', caption: 'Opening animation for the LETA Express home screen',
     categories: ['Motion', 'Product'],
     aspect: 640 / 822,
     transparent: true,
@@ -115,7 +117,7 @@ export const pieces: Piece[] = [
   {
     // Figma 4432:14571 re-rendered from its own layers and Motion keyframes at 2480 wide, plus a ribbon sway on
     // the lines (playground-sims/real-plan).
-    title: 'A real plan for clear skin',
+    title: 'A real plan for clear skin', caption: 'Skincare brand visual',
     categories: ['Motion'],
     aspect: 1200 / 675,
     ownRow: true,
@@ -124,7 +126,7 @@ export const pieces: Piece[] = [
   },
   {
     // Drop-off PIN (Figma 4405:50433), rendered frame by frame by playground-sims/dropoff-pin.
-    title: 'Drop-off PIN',
+    title: 'Drop-off PIN', caption: 'Vehicle maintenance app',
     categories: ['Motion', 'Product'],
     aspect: 1 / 2,
     transparent: true,
@@ -136,20 +138,19 @@ export const pieces: Piece[] = [
       poster: '/playground/dropoff-pin-poster.webp',
     },
   },
-  { title: 'Voice recorder', categories: ['Product', 'Motion'], aspect: 375 / 400, live: 'voice', ownRowPhone: true },
+  { title: 'Voice recorder', caption: 'Record a voice note', categories: ['Product', 'Motion'], aspect: 375 / 400, live: 'voice', ownRowPhone: true },
   {
-    title: 'Godzilla attacks the Motherland',
+    title: 'Godzilla attacks the Motherland', caption: 'Hand drawn illustration',
     about: 'Poster: Godzilla wades towards a cable-stayed bridge in a lightning storm, under “Godzilla attacks the Motherland! The future”.',
     categories: ['Motion', 'Illustration'],
     aspect: 8 / 5,
     edge: true,
     live: 'godzilla', ownRowPhone: true,
   },
-  { title: 'Neuf', about: 'The Neuf mark, nine versions of a nine-pointed star, as a stop-frame animation over the circles and lines they were drawn from.', categories: ['Illustration', 'Motion'], aspect: 604 / 344, edge: true, live: 'neuf', ownRowPhone: true },
   {
     // Figma 4491:18910, drawn live from its own paths (src/components/TalentSafari.astro): the logo outline opens
     // out from the middle of its paths, then the wordmark and words rise in.
-    title: 'Talent Safari',
+    title: 'Talent Safari', caption: 'Talent Safari branding',
     about: 'Talent Safari: the logo, a figure drawn in a lime outline, beside “One nest, diverse people” on dark green.',
     categories: ['Motion', 'Illustration'],
     aspect: 16 / 9,
@@ -158,14 +159,14 @@ export const pieces: Piece[] = [
     live: 'safari',
   },
   {
-    title: 'Oma app',
+    title: 'Oma app', caption: 'Onboarding for a skin care app',
     about: 'Three Oma screens in phones: the splash, a before and after, and a budget question.',
     categories: ['Motion', 'Product'],
     aspect: 1160 / 560,
     ownRow: true,
     live: 'oma',
   },
-  { title: 'Sarge feature bento', categories: ['Motion', 'Product'], aspect: 1240 / 929, ownRow: true, sarge: true },
+  { title: 'Sarge feature bento', caption: 'Finance landing page bentos', categories: ['Motion', 'Product'], aspect: 1240 / 929, ownRow: true, sarge: true },
 ];
 
 const SIZE: Record<RowType, number> = { full: 1, two: 2, three: 3, bento: 3 };

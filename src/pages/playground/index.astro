@@ -7,7 +7,6 @@ import Device from '../../components/Device.astro';
 import EnterLoop from '../../components/EnterLoop.astro';
 import GodzillaPoster from '../../components/GodzillaPoster.astro';
 import HoldVideo from '../../components/HoldVideo.astro';
-import NeufStopFrame from '../../components/NeufStopFrame.astro';
 import OmaMockups from '../../components/OmaMockups.astro';
 import TalentSafari from '../../components/TalentSafari.astro';
 import VoiceRecorder from '../../components/VoiceRecorder.astro';
@@ -40,7 +39,7 @@ const grouped = rows.map((row) => {
 <SiteLayout
   page="playground"
   title="Playground — Ifeanyi Ulasika"
-  description="Experiments and side projects Ifeanyi Ulasika built in his spare time: motion, product and illustration."
+  description="Client work, side projects and explorations by Ifeanyi Ulasika, AI-native product designer and design engineer: product, motion and illustration."
 >
   <section class="page-section playground">
     <header class="section-head play-head">
@@ -68,13 +67,17 @@ const grouped = rows.map((row) => {
         grouped.map((row) => (
           <div class={`play-row play-row--${row.type}`}>
             {row.items.map(({ piece, index }) => (
-              <div
-                class:list={['play-tile', piece.edge && 'play-tile--edge', piece.sarge && 'play-tile--sarge', piece.live && `play-tile--${piece.live}`]}
+              <figure
+                class="play-item"
+                data-play-item
                 data-own-row={piece.ownRow ? '' : undefined}
                 data-own-row-phone={piece.ownRowPhone ? '' : undefined}
-                data-play-tile
                 data-index={index}
                 data-cats={piece.categories.join('|')}
+              >
+              <div
+                class:list={['play-tile', piece.edge && 'play-tile--edge', piece.sarge && 'play-tile--sarge', piece.live && `play-tile--${piece.live}`]}
+                data-play-tile
                 role={piece.sarge || piece.live === 'voice' ? 'group' : 'img'}
                 data-tilt={piece.tilt ? '' : undefined}
                 aria-label={piece.about ?? piece.title}
@@ -88,7 +91,6 @@ const grouped = rows.map((row) => {
                   >
                     {piece.live === 'voice' && <VoiceRecorder />}
                     {piece.live === 'godzilla' && <GodzillaPoster />}
-                    {piece.live === 'neuf' && <NeufStopFrame />}
                     {piece.live === 'oma' && <OmaMockups />}
                     {piece.live === 'safari' && <TalentSafari />}
                     {piece.clips && <EnterLoop {...piece.clips} />}
@@ -133,6 +135,8 @@ const grouped = rows.map((row) => {
                   </span>
                 </span>}
               </div>
+              <figcaption class="play-item__caption text-meta">{piece.caption}</figcaption>
+              </figure>
             ))}
           </div>
         ))
@@ -157,7 +161,7 @@ const grouped = rows.map((row) => {
   const phone = window.matchMedia('(max-width: 767px)');
 
   if (grid) {
-    const tiles = [...grid.querySelectorAll<HTMLElement>('[data-play-tile]')].sort(
+    const tiles = [...grid.querySelectorAll<HTMLElement>('[data-play-item]')].sort(
       (a, b) => Number(a.dataset.index) - Number(b.dataset.index),
     );
     const patterns = {
@@ -215,7 +219,7 @@ const grouped = rows.map((row) => {
 
     /* ----- Rise ----- The first phone starts low in its frame, enlarged and leaning back (its bottom edge nearer),
        and rises into place by itself, once, when its frame comes into view. Not tied to scrolling. */
-    const leaning = tiles.find((tile) => 'tilt' in tile.dataset);
+    const leaning = grid.querySelector<HTMLElement>('[data-play-tile][data-tilt]');
     const phoneEl = leaning?.querySelector<HTMLElement>('.play-device');
     if (leaning && phoneEl && !reduced.matches && 'IntersectionObserver' in window) {
       // Its top edge sits about half way down the frame (the enlarged phone is taller than its box).

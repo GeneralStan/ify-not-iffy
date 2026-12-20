@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { withBase } from '../lib/url';
+import { contact, searchRole } from '../data/site';
 
 interface Props {
   title: string;
@@ -9,9 +10,27 @@ interface Props {
   intro?: boolean;
   /** Sets <html data-page>, which drives the page colour. */
   page?: string;
+  /** Keep the page out of search results (internal pages such as /tokens/). */
+  noindex?: boolean;
 }
 
-const { title, description, intro = false, page } = Astro.props;
+const { title, description, intro = false, page, noindex = false } = Astro.props;
+
+// Search and link previews: one canonical address per page, Open Graph / Twitter text, and on Home
+// a Person record so search engines know who the site is about and what they do.
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const siteUrl = new URL('/', Astro.site).href;
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Ifeanyi Ulasika',
+  url: siteUrl,
+  jobTitle: searchRole,
+  description,
+  sameAs: [contact.linkedin],
+  knowsAbout: ['Product design', 'Design engineering', 'AI-native product design', 'Design systems', 'Prototyping', 'Interaction design', 'Motion design'],
+};
+const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Ifeanyi Ulasika', url: siteUrl };
 const exatExtraLight = withBase('/fonts/exatcyr-extralight.woff2');
 const exatLight = withBase('/fonts/exatcyr-light.woff2');
 const exatRegular = withBase('/fonts/exatcyr-regular.woff2');
@@ -29,6 +48,16 @@ import geistSans from '../../node_modules/geist/dist/fonts/geist-sans/Geist-Vari
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ifeanyi Ulasika" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {page === 'home' && <script type="application/ld+json" set:html={JSON.stringify([person, website])} />}
     <meta name="theme-color" content="#FEFFFA" />
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />

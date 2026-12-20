@@ -67,24 +67,93 @@ if (root.dataset.navstyle === 'glass') {
     if (openButton && wrap) wrap.style.setProperty('--menu-w', `${openButton.offsetWidth}px`);
   }
 
-  /* ---------- Selection pill ---------- */
+  /* ---------- Selection pill ----------
+     Moving between tabs, the pill's leading edge sets off first and the trailing edge follows 60ms
+     later, so it stretches toward the target and settles there at the target's width, with no bounce.
+     Every tab is its own page: clicking one saves where the pill is, and the new page starts its pill
+     there and slides it to its own tab while the page cross-fades (base.css keeps the toolbar live). */
+  const PILL_KEY = 'ify-nav-pill';
+  const EDGE_MS = 360;
+  const LAG_MS = 60;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let pillAt: { left: number; width: number } | null = null;
+  let sliding: Animation | null = null;
+  let handoff = (() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(PILL_KEY) ?? 'null');
+      sessionStorage.removeItem(PILL_KEY);
+      return saved && Date.now() - saved.t < 2000 ? (saved as { left: number; width: number }) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  /** The edges' shared curve: a fast start that eases out to a stop (no overshoot). */
+  function easeOut(t: number) {
+    return 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3.2);
+  }
+
+  function slide(from: { left: number; width: number }, to: { left: number; width: number }) {
+    if (!pill) return;
+    const l0 = from.left;
+    const r0 = from.left + from.width;
+    const l1 = to.left;
+    const r1 = to.left + to.width;
+    const right = l1 + r1 > l0 + r0;
+    const total = EDGE_MS + LAG_MS;
+    const frames: Keyframe[] = [];
+    const steps = 30;
+    for (let i = 0; i <= steps; i++) {
+      const ms = (i / steps) * total;
+      const lead = easeOut(ms / EDGE_MS);
+      const trail = easeOut((ms - LAG_MS) / EDGE_MS);
+      const l = l0 + (l1 - l0) * (right ? trail : lead);
+      const r = r0 + (r1 - r0) * (right ? lead : trail);
+      frames.push({ translate: `${l}px 0`, width: `${r - l}px` });
+    }
+    sliding?.cancel();
+    sliding = pill.animate(frames, { duration: total, easing: 'linear' });
+  }
+
   function placePill(target: HTMLElement | null, animate = true) {
     if (!pill || !capsule) return;
     items.forEach((item) => item.classList.toggle('is-target', item === target));
     if (!target) {
       pill.classList.remove('is-placed');
+      pillAt = null;
       return;
     }
-    if (!animate) pill.style.transition = 'none';
-    pill.style.width = `${target.offsetWidth}px`;
-    pill.style.translate = `${target.offsetLeft}px 0`;
-    pill.classList.add('is-placed');
-    if (!animate) {
+    const to = { left: target.offsetLeft, width: target.offsetWidth };
+    if (!to.width) return;
+    const from = handoff ?? (animate && pill.classList.contains('is-placed') ? pillAt : null);
+    handoff = null;
+    pill.style.width = `${to.width}px`;
+    pill.style.translate = `${to.left}px 0`;
+    const moved = from && (from.left !== to.left || from.width !== to.width);
+    if (moved && !reducedMotion.matches) slide(from, to);
+    if (from && !pill.classList.contains('is-placed')) {
+      /* Arriving from another tab: the pill is already showing, so it doesn't fade in. */
+      pill.style.transition = 'none';
+      pill.classList.add('is-placed');
       pill.getBoundingClientRect();
       pill.style.transition = '';
     }
+    pill.classList.add('is-placed');
+    pillAt = to;
   }
 
+  /* Hand the pill's place to the next page. */
+  items.forEach((item) => {
+    item.addEventListener('click', (event) => {
+      if (!pillAt || compact.matches || item === current) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      try {
+        sessionStorage.setItem(PILL_KEY, JSON.stringify({ ...pillAt, t: Date.now() }));
+      } catch {
+        /* Private mode: the pill just appears on its tab. */
+      }
+    });
+  });
 
   /* ---------- Dark backgrounds under the toolbar ---------- */
   const darkZones = [...document.querySelectorAll<HTMLElement>('.hero, .site-footer')];

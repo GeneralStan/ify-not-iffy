@@ -3,6 +3,9 @@ import { withBase } from '../lib/url';
 /** Visible job title under the name in the nav, and in the home document title. */
 export const siteRole = 'AI-Native Product Designer';
 
+/** The fuller title search engines see (home <title>, description and structured data). */
+export const searchRole = 'AI-Native Product Designer & Design Engineer';
+
 /** Contact links. */
 export const contact = {
   mail: 'mailto:stanleyulasika@gmail.com',
