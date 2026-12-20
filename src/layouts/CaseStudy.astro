@@ -140,7 +140,7 @@ const ICONS: Record<string, string[]> = {
                 <StudyMedia frame="hero" {...data.hero} />
               </figure>
               <div class="case-hero__text">
-                <h1 class:list={['case-title text-h1', tbd(data.title) && 'is-tbd']}>{data.title}</h1>
+                <h1 class:list={['case-title text-title', tbd(data.title) && 'is-tbd']}>{data.title}</h1>
                 <dl class="case-facts">
                   {facts.map(([label, value]) => (
                     <div>

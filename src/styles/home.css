@@ -533,7 +533,7 @@
   padding: var(--section-top) 0 clamp(96px, 12vw, 224px);
 }
 
-/* Heading/H1 title over a Heading/H3 lead, 8 apart; 56 to the content. */
+/* Heading/Title over a Heading/H3 lead, 8 apart; 56 to the content. */
 .section-head {
   display: flex;
   flex-direction: column;
@@ -584,7 +584,7 @@
     flex: 1 1 0;
     min-width: 0;
     flex-direction: column;
-    gap: clamp(32px, 8vw, 116px);
+    gap: clamp(32px, 8.06vw, 116px);
   }
 
   .card-column--2 {
@@ -807,7 +807,7 @@
   }
 
   .card-column {
-    gap: clamp(32px, 7vw, 100px);
+    gap: clamp(32px, 8.06vw, 116px);
   }
 
   .card-column--2 {
