@@ -39,6 +39,8 @@ const visual = z.object({
     .optional(),
   /** Phones: framed screens sit one above the other at their own width, 16 apart. */
   stack: z.boolean().optional(),
+  /** Live controls drawn over the picture: `components` is the Leta component sheet (step 1.0). */
+  live: z.literal('components').optional(),
   /** Phones: a note beside the phone layers (M-Pesa 1.2), in px of the phone frame. */
   note: z.object({ src: z.string(), x: z.number(), y: z.number(), w: z.number() }).optional(),
   /** Phone mockups as their own layers over the box background (`src`), so each can move in on
@@ -126,6 +128,9 @@ const work = defineCollection({
       .max(4, { message: 'Two to four impact metrics' })
       .default([]),
     hero: visual,
+    /** The hero box's background: the colour token of the work card's tile, so the hero matches
+        the card it opened from. Image heroes carry their own background and leave this out. */
+    heroTile: z.string().optional(),
     overview: z.object({
       body: z.string(),
       visuals: z.array(block).default([]),

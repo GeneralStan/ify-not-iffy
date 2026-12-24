@@ -63,6 +63,11 @@ a {
   outline: none;
 }
 
+/* Focus handed back after a tap or click (window.__ifyReturnFocus): no ring until focus moves on. */
+[data-quiet-focus]:focus-visible {
+  outline: none !important;
+}
+
 .skip {
   position: absolute;
   left: var(--grid-margin);

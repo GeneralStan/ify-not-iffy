@@ -143,10 +143,12 @@
 /* Heading/H3 Stone/400 on desktop, Body/Large on the Mobile Hero. */
 .hero-scroll {
   position: relative;
-  font-family: var(--type-body-family);
-  font-size: clamp(16px, calc(16px + (100vw - 390px) * 0.007619), 24px);
-  line-height: clamp(24px, calc(24px + (100vw - 390px) * 0.007619), 32px);
-  letter-spacing: -0.02em;
+  /* Heading/H4 */
+  font-family: var(--type-h4-family);
+  font-weight: var(--type-h4-weight);
+  font-size: var(--type-h4-size);
+  line-height: var(--type-h4-line-height);
+  letter-spacing: var(--type-h4-tracking);
   margin: 0;
   color: var(--color-stone-400);
 }
@@ -533,7 +535,7 @@
   padding: var(--section-top) 0 clamp(96px, 12vw, 224px);
 }
 
-/* Heading/Title over a Heading/H3 lead, 8 apart; 56 to the content. */
+/* Heading/Title over a Heading/H4 lead, 8 apart; 56 to the content. */
 .section-head {
   display: flex;
   flex-direction: column;
@@ -660,9 +662,10 @@
   object-fit: cover;
 }
 
-/* A still exported from the Figma card carries its own background, so the box's Stone/150 edge goes. */
+/* A still exported from the Figma card carries its own background, so the box's Stone/150 edge goes
+   (no border at all, so the box's Stone/100 can't show as a ring around the still). */
 .project-card__media--image {
-  border-color: transparent;
+  border: 0;
 }
 
 /* Figma Case Study Card, State=Coming Soon (4094:777, 4094:778): the preview at 60% (baked into the
@@ -846,9 +849,11 @@
 
 /* Card 1: the Deliveries video sits on the Tile's own colour (Figma Accent/Coral), where Figma
    places its screenshot. The image cards carry their tile colour in the exported still. */
+/* No border on a tile: a transparent 1px border let the tile colour show as a line under the
+   screenshot, which is clipped inside the border. Without it the screenshot runs to the tile's edge. */
 .project-card__media--tile {
   background: var(--tile);
-  border-color: transparent;
+  border: 0;
 }
 
 /* The video box's own Stone/100 would cover the tile. */

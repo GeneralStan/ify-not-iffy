@@ -1,6 +1,6 @@
 /**
  * Glass toolbar (src/components/GlassNav.astro). Only runs when the glass nav is on.
- * - Phones and tablets: Menu morphs into the capsule; × (at its right end), Escape, a tap outside or
+ * - Phones and tablets: Menu stretches leftwards into the capsule; × (at its right end), Escape, a tap outside or
  *   following a link closes it. The header's .is-open also slides the name and role out.
  * - The selection pill sits behind the current page (hover only changes tab colours, in CSS). On
  *   Home it appears behind Work once Selected projects reaches the toolbar.
@@ -16,6 +16,7 @@ if (root.dataset.navstyle === 'glass') {
   const nav = document.querySelector<HTMLElement>('[data-nav]');
   const wrap = document.querySelector<HTMLElement>('[data-glass-nav]');
   const capsule = wrap?.querySelector<HTMLElement>('[data-glass-capsule]');
+  const row = wrap?.querySelector<HTMLElement>('[data-glass-row]');
   const openButton = wrap?.querySelector<HTMLButtonElement>('[data-glass-open]');
   const closeButton = wrap?.querySelector<HTMLButtonElement>('[data-glass-close]');
   const pill = wrap?.querySelector<HTMLElement>('[data-glass-pill]');
@@ -40,14 +41,19 @@ if (root.dataset.navstyle === 'glass') {
   const compact = window.matchMedia('(max-width: 1023px)');
 
   /* ---------- Open / close (phones and tablets) ---------- */
+  // Whether the menu was opened from the keyboard: only then does the Menu button get its ring back.
+  let menuByKeyboard = false;
   function setOpen(open: boolean, focus = true) {
     if (!nav || !openButton) return;
+    if (open !== nav.classList.contains('is-open')) morph(open);
     nav.classList.toggle('is-open', open);
     openButton.setAttribute('aria-expanded', String(open));
     if (open) requestAnimationFrame(() => placePill(current, false));
     if (!focus) return;
-    if (open) window.__ifyFocus?.(closeButton ?? null, capsule ?? null);
-    else window.__ifyFocus?.(openButton, null);
+    if (open) {
+      menuByKeyboard = !!window.__ifyKeyboard;
+      window.__ifyFocus?.(closeButton ?? null, capsule ?? null);
+    } else window.__ifyReturnFocus?.(openButton, menuByKeyboard);
   }
 
   openButton?.addEventListener('click', () => setOpen(true));
@@ -62,9 +68,53 @@ if (root.dataset.navstyle === 'glass') {
   });
   compact.addEventListener('change', () => setOpen(false, false));
 
-  /* The closed capsule is clipped to the Menu button's width. */
-  function measureMenu() {
-    if (openButton && wrap) wrap.style.setProperty('--menu-w', `${openButton.offsetWidth}px`);
+  /* The glass stretches between the Menu button's size and the full capsule: the right end stays put
+     and the left end travels on the selection pill's curve, settling with no bounce. Closing is the
+     same motion, quicker. Interrupting it carries on from wherever the end has got to. */
+  const OPEN_MS = 420;
+  const CLOSE_MS = 300;
+  let morphing: Animation | null = null;
+
+  function morph(open: boolean) {
+    if (!wrap || !capsule || !row || !openButton) return;
+    const full = { w: row.offsetWidth, h: row.offsetHeight };
+    const shut = { w: openButton.offsetWidth, h: openButton.offsetHeight };
+    const from = morphing ? { w: capsule.offsetWidth, h: capsule.offsetHeight } : open ? shut : full;
+    const to = open ? full : shut;
+    morphing?.cancel();
+    morphing = null;
+    wrap.classList.remove('is-morphing');
+    if (!compact.matches || reducedMotion.matches || !shut.w) {
+      [...items, pill].forEach((el) => el?.style.removeProperty('--reach'));
+      return;
+    }
+    const duration = open ? OPEN_MS : CLOSE_MS;
+    const steps = 30;
+    const frames: Keyframe[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = easeOut(i / steps);
+      frames.push({ width: `${from.w + (to.w - from.w) * t}px`, height: `${from.h + (to.h - from.h) * t}px` });
+    }
+    if (open) {
+      /* When the left end passes the start of each tab's text. */
+      const reach = (left: number) => {
+        const t = (full.w - left - from.w) / (to.w - from.w);
+        return t > 0 ? Math.round(duration * (1 - Math.pow(1 - Math.min(t, 1), 1 / EASE_POWER))) : 0;
+      };
+      items.forEach((item) => {
+        const delay = `${reach(item.offsetLeft)}ms`;
+        item.style.setProperty('--reach', delay);
+        if (item === current) pill?.style.setProperty('--reach', delay);
+      });
+    }
+    wrap.classList.add('is-morphing');
+    const run = capsule.animate(frames, { duration, easing: 'linear' });
+    morphing = run;
+    run.onfinish = () => {
+      if (morphing !== run) return;
+      morphing = null;
+      wrap.classList.remove('is-morphing');
+    };
   }
 
   /* ---------- Selection pill ----------
@@ -89,8 +139,9 @@ if (root.dataset.navstyle === 'glass') {
   })();
 
   /** The edges' shared curve: a fast start that eases out to a stop (no overshoot). */
+  const EASE_POWER = 3.2;
   function easeOut(t: number) {
-    return 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3.2);
+    return 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), EASE_POWER);
   }
 
   function slide(from: { left: number; width: number }, to: { left: number; width: number }) {
@@ -223,8 +274,11 @@ if (root.dataset.navstyle === 'glass') {
   }
 
   function refract(el: HTMLElement, id: string) {
-    const w = Math.round(el.offsetWidth);
-    const h = Math.round(el.offsetHeight);
+    /* The capsule's map is always made for its full size. It is pinned to the left end, so the bend
+       travels with that end while the glass stretches. */
+    const box = el === capsule && row ? row : el;
+    const w = Math.round(box.offsetWidth);
+    const h = Math.round(box.offsetHeight);
     if (!w || !h) return;
     const map = displacementMap(w, h, Math.min(14, h / 3));
     if (!map) return;
@@ -274,7 +328,6 @@ if (root.dataset.navstyle === 'glass') {
 
   /* ---------- Start ---------- */
   function layout() {
-    measureMenu();
     placePill(current, false);
     refractAll();
     tone();
@@ -286,6 +339,4 @@ if (root.dataset.navstyle === 'glass') {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(layout, 150);
   });
-  /* The capsule only has a size once opened on phones; build its map then. */
-  openButton?.addEventListener('click', () => window.setTimeout(refractAll, 460));
 }

@@ -82,7 +82,8 @@
   aspect-ratio: 1024 / 400;
   min-height: 0;
   border-radius: 8px;
-  background: var(--color-stone-100);
+  /* The work card's tile colour when the study sets heroTile (Leta design system: Accent/Coral). */
+  background: var(--hero-tile, var(--color-stone-100));
   display: grid;
   place-items: center;
 }
@@ -511,10 +512,16 @@
   object-fit: contain;
 }
 
-/* A hero image exported from Figma carries its own background (M-Pesa: Amber/150, no stroke in
-   Figma 4307:55907), so the box drops its outline, as the work card does. */
+/* A hero image exported from Figma carries its own background (M-Pesa: Amber/200, the card tile's
+   colour, no stroke in Figma 4307:55907), so the box drops its outline, as the work card does. */
 .case-hero__media .study-media.study-media--hero.study-media--image {
-  border-color: transparent;
+  border: 0;
+}
+
+/* On the card's tile colour the box drops its outline, as the card does: no border at all, so the
+   screenshot runs to the bottom edge with no line of colour under it. */
+.case-hero__media--tile .study-media.study-media--hero {
+  border: 0;
 }
 
 /* Phones: the hero box takes the card's shape, so a 1024x400 hero image is cropped to its middle
@@ -1235,7 +1242,7 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
 /* ===== New structure, Figma "Inner Page — Leta M-Pesa Mini App (Final)" 4549:3999 (Dec 17) =====
    Everything left-aligned on the 1024 column. Overview, each chapter and each takeaway split into
    two 496 columns 32 apart from 1024 up (heading left, text right); below that they stack, 16 apart.
-   The impact metrics left the hero and sit under the overview text, split by 1px dividers. */
+   The impact metrics left the hero and sit under the overview text, stacked, split by 1px dividers. */
 .case-hero,
 .case-hero__text,
 .case-intro,
@@ -1309,25 +1316,34 @@ html.has-case-sheet :is(.hero, main, .site-footer) *::after {
   text-align: left;
 }
 
+/* One figure per row at every width, a 1px line between rows. */
 .case-impact {
   margin: 8px 0 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px 20px;
+  flex-direction: column;
 }
 
 .case-impact .case-metric {
   gap: 4px;
+  padding-block: 20px;
+}
+
+.case-impact .case-metric:first-child {
+  padding-top: 0;
+}
+
+.case-impact .case-metric:last-child {
+  padding-bottom: 0;
 }
 
 .case-impact .case-metric + .case-metric {
-  padding-left: 20px;
-  border-left: 1px solid var(--color-stone-200);
+  border-top: 1px solid var(--color-stone-200);
 }
 
+/* 32/40 on phones too, where H2 would drop to 24: each number has a row to itself. */
 .case-impact .case-metric__value {
-  font-size: var(--type-h2-size);
-  line-height: var(--type-h2-line-height);
+  font-size: 32px;
+  line-height: 40px;
 }
 
 .case-impact .case-metric__label {

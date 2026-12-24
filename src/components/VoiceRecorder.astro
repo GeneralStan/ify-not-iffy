@@ -331,10 +331,17 @@ const glyph = (name: keyof typeof icons) => {
       else if (state === 'review') play();
       else if (state === 'playing') pause();
     });
-    restart.addEventListener('click', () => (reset(), main.focus({ preventScroll: true })));
+    // The side buttons are disabled by reset(), so focus moves to the main button: with its ring only
+    // for keyboard users (BaseLayout's __ifyReturnFocus), never after a tap or click.
+    const focusMain = () => {
+      const w = window as unknown as { __ifyReturnFocus?: (el: HTMLElement, byKeyboard: boolean) => void; __ifyKeyboard?: boolean };
+      if (w.__ifyReturnFocus) w.__ifyReturnFocus(main, !!w.__ifyKeyboard);
+      else main.focus({ preventScroll: true });
+    };
+    restart.addEventListener('click', () => (reset(), focusMain()));
     done.addEventListener('click', () => {
       reset('Voice clip attached');
-      main.focus({ preventScroll: true });
+      focusMain();
       const mine = session;
       window.setTimeout(() => mine === session && state === 'idle' && (prompt.textContent = 'Tap to start recording'), 2400);
     });

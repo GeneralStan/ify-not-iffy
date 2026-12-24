@@ -136,7 +136,7 @@ const ICONS: Record<string, string[]> = {
 
           <article class="case-main">
             <header class="case-hero">
-              <figure class="case-hero__media">
+              <figure class:list={["case-hero__media", data.heroTile && "case-hero__media--tile"]} style={data.heroTile ? `--hero-tile: ${data.heroTile}` : undefined}>
                 <StudyMedia frame="hero" {...data.hero} />
               </figure>
               <div class="case-hero__text">

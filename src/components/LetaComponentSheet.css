@@ -1,0 +1,114 @@
+/* LetaComponentSheet layout, in CSS so the server-rendered first frame is already in place. */
+
+.lcs-box {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+/* The sheet at the Figma size (1024 x 400; 1024 x 700 on phones), scaled to the box:
+   tan(atan2(a, b)) is a / b as a plain number. Only the panels take pointer events, so the
+   picture's own parts stay part of the picture. */
+.lcs-scene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1024px;
+  height: 400px;
+  pointer-events: none;
+  transform: scale(tan(atan2(100cqw, 1024px)));
+  transform-origin: top left;
+  font-family: var(--inter-family);
+}
+
+/* A panel at its Figma size (BG #FEFEFE, radius 8), scaled to its place over the picture. */
+.lcs-panel {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  box-sizing: border-box;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 8px;
+  background: #fefefe;
+  transform: scale(var(--s));
+  transform-origin: top left;
+  pointer-events: auto;
+  display: flex;
+}
+
+.lcs-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Input Fields: two Data Entry fields, 292 wide at 20 in, 32 apart. */
+.lcs-panel--inputs {
+  flex-direction: column;
+  gap: 32px;
+  padding: 20px;
+}
+
+/* Buttons: three rows, a 232 button and a 40 icon button 20 apart, 32 between rows. */
+.lcs-panel--buttons {
+  flex-direction: column;
+  gap: 32px;
+  padding: 20px;
+}
+
+.lcs-panel--buttons .lcs-row > :first-child {
+  width: 232px;
+}
+
+/* Checkboxes: six 32 x 32 controls, 20 apart. */
+.lcs-panel--checks {
+  align-items: center;
+  gap: 20px;
+  padding: 0 20px;
+}
+
+/* Badges: the four delivery statuses across the panel, as the sheet lays them out. */
+.lcs-panel--badges {
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+/* Segment control: the 182 x 40 view switcher, 12 in. */
+.lcs-panel--segment {
+  padding: 12px;
+}
+
+/* Search & Filter: a 244 pill and a 40 filter button, 8 apart, rows 32 apart. */
+.lcs-panel--search {
+  flex-direction: column;
+  gap: 32px;
+  padding: 20px;
+}
+
+.lcs-panel--search .lcs-row {
+  gap: 8px;
+}
+
+.lcs-panel--search .lcs-row > :first-child {
+  width: 244px;
+}
+
+@media (max-width: 767px) {
+  .lcs-scene {
+    height: 700px;
+  }
+
+  .lcs-panel {
+    left: var(--px);
+    top: var(--py);
+    transform: scale(var(--ps));
+  }
+
+  /* The phone sheet crops the segment and search panels out. */
+  .lcs-panel--desk-only {
+    display: none;
+  }
+}

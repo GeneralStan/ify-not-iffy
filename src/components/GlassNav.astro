@@ -12,8 +12,9 @@
  * - Glass: #ECECEC at 20% over a 21px blur, a 0.5px dark 10% outline, a white top highlight and inner
  *   glow, a soft shadow. Chromium also bends what is behind the edge (glass-nav.ts).
  * - The name and role stay pinned top left on every screen (plain text), over a blur band.
- * - Phones and tablets (below 1024): only a glass "Menu" button. It morphs leftwards into the
- *   capsule [ Work | Playground | About | × ]; the name and role slide out meanwhile.
+ * - Phones and tablets (below 1024): only a glass "Menu" button. Its glass stretches
+ *   leftwards into the capsule [ Work | Playground | About | × ] (right end pinned; glass-nav.ts);
+ *   the name and role slide out meanwhile.
  */
 import { withBase } from '../lib/url';
 import type { NavPage } from './SiteNav.astro';
@@ -36,22 +37,24 @@ const CLOSE =
 
 <div class="glass-nav" data-glass-nav>
   <nav class="glass-nav__capsule glass" aria-label="Primary" id="glass-menu" data-glass-capsule data-glass>
-    <span class="glass-nav__pill" aria-hidden="true" data-glass-pill></span>
-    {
-      items.map((item) => (
-        <a
-          class="glass-nav__item"
-          href={item.href}
-          aria-current={current === item.id ? 'page' : undefined}
-          data-glass-item
-        >
-          {item.label}
-        </a>
-      ))
-    }
-    <button class="glass-nav__close" type="button" aria-label="Close menu" data-glass-close>
-      <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d={CLOSE} /></svg>
-    </button>
+    <div class="glass-nav__row" data-glass-row>
+      <span class="glass-nav__pill" aria-hidden="true" data-glass-pill></span>
+      {
+        items.map((item) => (
+          <a
+            class="glass-nav__item"
+            href={item.href}
+            aria-current={current === item.id ? 'page' : undefined}
+            data-glass-item
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <button class="glass-nav__close" type="button" aria-label="Close menu" data-glass-close>
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d={CLOSE} /></svg>
+      </button>
+    </div>
   </nav>
   <button
     class="glass-nav__menu glass"
@@ -136,6 +139,15 @@ const CLOSE =
 
   /* ===== Capsule ===== */
   .glass-nav__capsule {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* The contents keep their full width, pinned to the right end, while the glass around them
+     stretches (phones and tablets). */
+  .glass-nav__row {
+    position: relative;
+    flex: none;
     display: flex;
     align-items: center;
     gap: var(--gap);
@@ -261,59 +273,103 @@ const CLOSE =
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* ===== Phones and tablets: Menu button that morphs into the capsule ===== */
+  /* ===== Phones and tablets: the Menu button's glass stretches into the capsule =====
+     glass-nav.ts animates the capsule's width, so its rounded left end travels with its outline and
+     shadow intact. .is-morphing is on while it moves: the capsule stands in for the Menu button's own
+     glass, and the button only shows its label. */
   @media (max-width: 1023px) {
     .glass-nav__menu {
       display: block;
       position: absolute;
       top: 0;
       right: 0;
-      transition: opacity 0.2s ease;
+      /* Closing: the label comes back as the glass arrives. */
+      transition: opacity 0.16s ease 0.12s;
     }
 
     .glass-nav__close {
       display: grid;
     }
 
-    /* Closed: the capsule is clipped down to the Menu button's size at its right end, and hidden.
-       The clip reaches past the capsule's other edges (16 above and to the sides, 32 below) so the
-       0.5px outline and the drop shadow, which sit outside the capsule, are not cut off once open.
-       Clipping exactly to the capsule hid both, so the open menu blended into the page. */
-    .glass-nav__capsule {
-      clip-path: inset(-16px -16px -32px calc(100% - var(--menu-w, 80px)) round 999px);
-      opacity: 0;
-      visibility: hidden;
-      transition:
-        clip-path 0.45s cubic-bezier(0.3, 1.15, 0.5, 1),
-        opacity 0.2s ease,
-        visibility 0s linear 0.45s;
+    /* They sit on glass that is already blurred; a second blur inside it dropped frames in Safari
+       while the glass stretched. */
+    .glass-nav__close,
+    .glass-nav__pill {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
 
-    /* The tabs and close fade with the morph. The pill is left out: it shows only when a page is
-       selected (.is-placed); forcing it visible drew its outline as a thin line at the left edge. */
-    .glass-nav__capsule > :not(.glass-nav__pill) {
-      opacity: 0;
-      transition: opacity 0.15s ease;
+    .glass-nav__capsule {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .glass-nav.is-morphing .glass-nav__capsule,
+    :global(.site-nav.is-open) .glass-nav__capsule {
+      visibility: visible;
     }
 
     :global(.site-nav.is-open) .glass-nav__capsule {
-      clip-path: inset(-16px -16px -32px -16px round 999px);
-      opacity: 1;
-      visibility: visible;
-      transition:
-        clip-path 0.45s cubic-bezier(0.3, 1.15, 0.5, 1),
-        opacity 0.12s ease,
-        visibility 0s linear 0s;
+      pointer-events: auto;
     }
 
-    :global(.site-nav.is-open) .glass-nav__capsule > :not(.glass-nav__pill) {
-      opacity: 1;
-      transition: opacity 0.25s ease 0.12s;
+    /* Closing: the returning end covers the tabs. (Open, nothing is clipped, so shadows show.) */
+    :global(.site-nav:not(.is-open)) .is-morphing .glass-nav__capsule {
+      overflow: hidden;
+    }
+
+    /* !important: the refraction sets backdrop-filter inline. */
+    .glass-nav.is-morphing .glass-nav__menu,
+    :global(.site-nav.is-open) .glass-nav__menu {
+      background: none;
+      box-shadow: none;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
     }
 
     :global(.site-nav.is-open) .glass-nav__menu {
       opacity: 0;
       pointer-events: none;
+      transition: opacity 0.12s ease;
+    }
+
+    /* Each tab (and the selected pill) fades in when the left end reaches it: --reach, set by
+       glass-nav.ts. */
+    .glass-nav__item,
+    .glass-nav__pill,
+    .glass-nav__pill.is-placed {
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    :global(.site-nav.is-open) .glass-nav__item,
+    :global(.site-nav.is-open) .glass-nav__pill.is-placed {
+      opacity: 1;
+      transition:
+        opacity 0.24s ease var(--reach, 0ms),
+        color 0.3s ease;
+    }
+
+    .glass-nav__close {
+      opacity: 0;
+      scale: 0.8;
+      transition:
+        opacity 0.12s ease,
+        scale 0.16s var(--motion-ease-out);
+    }
+
+    :global(.site-nav.is-open) .glass-nav__close {
+      opacity: 1;
+      scale: 1;
+      transition:
+        opacity 0.2s ease 0.06s,
+        scale 0.3s var(--motion-ease-out) 0.06s,
+        background-color 0.3s ease;
+    }
+
+    :global(.site-nav.is-open) .glass-nav__close:active {
+      scale: 0.94;
+      transition: scale 0.16s var(--motion-ease-out);
     }
   }
 
@@ -350,8 +406,8 @@ const CLOSE =
 
   @media (prefers-reduced-motion: reduce) {
     .glass-nav__pill,
-    .glass-nav__capsule,
-    .glass-nav__capsule > :not(.glass-nav__pill),
+    .glass-nav__item,
+    .glass-nav__close,
     .glass-nav__menu {
       transition: none !important;
     }

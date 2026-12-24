@@ -28,6 +28,8 @@ hero:
   poster: /work/leta-design-system/preview-poster.jpg
   screen: true
   alt: Selecting an order in the redesigned Deliveries table, which brings up the bulk action bar.
+# The work card's tile colour (ProjectGrid), so the hero matches the card it opened from.
+heroTile: var(--color-accent-coral)
 overview:
   body: "Leta helps delivery businesses run their orders. Dispatchers assign each order to a driver and track it until drop-off. The platform made them dig: order status was hard to filter, delivery time targets were hard to track, and reassigning a driver took too many steps. I rebuilt Leta's design system in code from the Figma library, wrote the specs for every flow, and built a working prototype of the dispatcher dashboard on top of it, so ideas could be tested before engineering wrote any code."
   visuals:
@@ -73,7 +75,10 @@ sections:
           - kind: image
             src: /work/leta-design-system/components.webp
             mobile: { src: /work/leta-design-system/components-phone.webp, box: [1024, 700] }
-            alt: Leta components - colour palette, input fields, buttons, checkboxes and radios, badges, segment control, loaders, logos, illustrations and search.
+            alt: Leta components - colour palette, loaders, logos and illustrations, with live input fields, buttons, checkboxes and radios, badges, segment control and search to try.
+            # The fields, buttons, checkboxes and radios, badges, segment control and search are live
+            # Leta components drawn over their place in the picture (LetaComponentSheet).
+            live: components
             caption: Over 100 components shipped
           - kind: compare
             alt: A row menu, a Delayed tooltip, a driver card and the Reschedule Order dialog, in light mode and dark mode.

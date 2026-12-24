@@ -156,6 +156,33 @@ import geistSans from '../../node_modules/geist/dist/fonts/geist-sans/Geist-Vari
           if (target === container && !container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1');
           target.focus({ preventScroll: true });
         };
+        // Closing an overlay hands focus back to what opened it (a card, the Menu button). Pass whether
+        // the overlay was opened from the keyboard: only then does the ring come back. Opened by tap or
+        // click, focus still returns (so Tab carries on from there), but quietly, even when it closes
+        // with Escape, which browsers otherwise treat as a reason to show the ring.
+        function quiet(el) {
+          if (el.hasAttribute('data-quiet-focus')) return;
+          el.setAttribute('data-quiet-focus', '');
+          el.addEventListener('blur', function off() {
+            el.removeAttribute('data-quiet-focus');
+            el.removeEventListener('blur', off);
+          });
+        }
+        window.__ifyReturnFocus = function (el, openedByKeyboard) {
+          if (!el || !el.isConnected) return;
+          if (!openedByKeyboard) quiet(el);
+          el.focus({ preventScroll: true, focusVisible: !!openedByKeyboard });
+        };
+        // Escape alone never brings a ring onto something that was clicked: browsers show the ring on
+        // any key press, so closing a case study or the menu with Escape flashed one on the last
+        // clicked control. Tab and the arrow keys still do, as they move focus.
+        var pointerFocused = null;
+        addEventListener('focusin', function (e) { pointerFocused = window.__ifyKeyboard ? null : e.target; }, true);
+        addEventListener('keydown', function (e) {
+          if (e.key !== 'Escape') return;
+          var a = document.activeElement;
+          if (a && a === pointerFocused) quiet(a);
+        }, true);
       })();
     </script>
     <script is:inline>

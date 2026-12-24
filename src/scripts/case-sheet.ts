@@ -44,6 +44,8 @@ declare global {
     __caseSheet?: { open: boolean; close: (fromHistory?: boolean) => void };
     /** BaseLayout.astro: focus the control for keyboard users, else the container (no ring). */
     __ifyFocus?: (control: HTMLElement | null, container?: HTMLElement | null) => void;
+    __ifyReturnFocus?: (el: HTMLElement | null, openedByKeyboard: boolean) => void;
+    __ifyKeyboard?: boolean;
     __ifySkeleton?: (scope?: ParentNode) => void;
   }
 }
@@ -52,6 +54,8 @@ const root = document.documentElement;
 let sheet: HTMLElement | null = null;
 let closing = false;
 let lastFocus: HTMLElement | null = null;
+/** Whether the open sheet was opened from the keyboard: only then does its card get its ring back. */
+let openedByKeyboard = false;
 let pageTitle = document.title;
 let tocCleanup: (() => void) | null = null;
 let ghost: Ghost | null = null;
@@ -658,7 +662,7 @@ function finishClose() {
     if (homeTitle) document.title = homeTitle;
   } else {
     document.title = pageTitle;
-    lastFocus?.focus({ preventScroll: true });
+    window.__ifyReturnFocus?.(lastFocus, openedByKeyboard);
   }
 }
 
@@ -733,6 +737,7 @@ function fillFrom(doc: Document, node: HTMLElement, scroll: HTMLElement) {
 async function open(url: string, push = true) {
   if (sheet) return;
   lastFocus = document.activeElement as HTMLElement | null;
+  openedByKeyboard = !!window.__ifyKeyboard;
   pageTitle = document.title;
   const key = new URL(url, location.href).pathname;
   const page = load(url);

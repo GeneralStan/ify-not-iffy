@@ -98,14 +98,23 @@ const CLOSE =
   const openButton = nav?.querySelector<HTMLButtonElement>('[data-menu-open]');
   const panel = nav?.querySelector<HTMLElement>('[data-menu]');
 
+  // Whether the menu was opened from the keyboard: only then does the Menu button get its ring back.
+  let menuByKeyboard = false;
+
   function setOpen(open: boolean, focus = true) {
     if (!nav || !openButton) return;
     nav.classList.toggle('is-open', open);
     openButton.setAttribute('aria-expanded', String(open));
     if (!focus) return;
-    const focusTo = (window as unknown as { __ifyFocus?: (c: HTMLElement | null, k?: HTMLElement | null) => void }).__ifyFocus;
-    if (open) focusTo?.(panel?.querySelector<HTMLElement>('.flap__link') ?? null, panel ?? null);
-    else focusTo?.(openButton, null);
+    const w = window as unknown as {
+      __ifyFocus?: (c: HTMLElement | null, k?: HTMLElement | null) => void;
+      __ifyReturnFocus?: (el: HTMLElement | null, byKeyboard: boolean) => void;
+      __ifyKeyboard?: boolean;
+    };
+    if (open) {
+      menuByKeyboard = !!w.__ifyKeyboard;
+      w.__ifyFocus?.(panel?.querySelector<HTMLElement>('.flap__link') ?? null, panel ?? null);
+    } else w.__ifyReturnFocus?.(openButton, menuByKeyboard);
   }
 
   openButton?.addEventListener('click', () => setOpen(true));

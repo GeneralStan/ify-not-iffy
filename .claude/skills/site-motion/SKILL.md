@@ -60,6 +60,7 @@ Ported from the Nnamdi site's `<Reveal>` to vanilla: `src/scripts/reveal.ts` + `
 ## Buttons
 
 - Padding comes from the Figma Button set: desktop 44 tall, 10/20 (16 on the icon side); mobile 40 tall, 8/12 (12 icon side, 16 text side).
+- Phone and tablet menu: the Menu button's glass itself stretches leftwards into the full menu (right end pinned, rounded left end leading, 420ms on the tab pill's ease-out, no bounce). Tabs stay put and fade in as the end reaches them; "Menu" crossfades to the ×. Closing is the same motion in 300ms. It animates width on one small element, as the tab pill does; don't go back to a clip-path reveal, which cuts off the glass's outline.
 - Every button on the site is the No Icon variant. Touch screens never show an icon, on press or otherwise. On hover (fine pointer only), a button morphs into its Trailing Icon variant: the arrow slot opens 0fr → 1fr and the padding moves to the trailing values (280ms enter ease), then the arrow pops (scale overshoot to about 1.1) and tilts 8deg clockwise and back (520ms). Exceptions to the house rules, asked for by the owner: the width change is layout animation on one small element, and the arrow pop overshoots.
 
 - "Let’s Chat" (hero and footer) opens the Cal.com booking modal: `Button cal`, `src/scripts/cal.ts`, link details in `src/data/site.ts`. Cal's embed script loads only when someone points at, focuses or taps that button.

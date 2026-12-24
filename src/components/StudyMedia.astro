@@ -1,6 +1,7 @@
 ---
 import { withBase } from '../lib/url';
 import LetaThemeCompare from './LetaThemeCompare';
+import LetaComponentSheet from './LetaComponentSheet';
 import BrowserFrame from './BrowserFrame.astro';
 
 /** A screenshot in a browser frame, placed as in Figma: x, y and w in px of the Figma box. `vis`
@@ -47,6 +48,8 @@ interface Props {
   note?: { src: string; x: number; y: number; w: number };
   /** Phone mockups as separate layers over the box background (src), each entering on its own. */
   phones?: Phone[];
+  /** Live controls over the picture (the Leta component sheet). */
+  live?: 'components';
 }
 
 interface Phone {
@@ -61,7 +64,7 @@ interface Phone {
   dots?: { vb: [number, number]; cover: [number, number, number, number]; cx: [number, number, number]; cy: number; r: number };
 }
 
-const { kind, frame, src, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones, mobile, stack, note } = Astro.props;
+const { kind, frame, src, poster, alt = '', label = '', screen = false, demo = false, overlay, frames, box, phones, mobile, stack, note, live } = Astro.props;
 // Phones: every frame is the demo videos' shape (1024 x 700); four phones in two rows take twice that.
 const PHONE = '(max-width: 767px)';
 const tall = phones?.length === 4 ? 1400 : 700;
@@ -83,7 +86,7 @@ const mediaSrc = src ? withBase(src) : undefined;
 const mediaPoster = poster ? withBase(poster) : undefined;
 ---
 
-<div class:list={['study-media', `study-media--${frame}`, `study-media--${kind}`, screen && 'study-media--screen', demo && 'study-media--demo', framed && 'study-media--framed', stack && 'study-media--stack', frameShape && 'study-media--phone-shape']} style={frameShape ? `--phone-shape: ${frameShape[0]} / ${frameShape[1]};` : undefined} data-skeleton={kind === 'placeholder' ? undefined : ''} data-media-reveal={kind === 'placeholder' ? undefined : ''}>
+<div class:list={['study-media', `study-media--${frame}`, `study-media--${kind}`, screen && 'study-media--screen', demo && 'study-media--demo', framed && 'study-media--framed', stack && 'study-media--stack', frameShape && 'study-media--phone-shape', live && 'study-media--live']} style={frameShape ? `--phone-shape: ${frameShape[0]} / ${frameShape[1]};` : undefined} data-skeleton={kind === 'placeholder' ? undefined : ''} data-media-reveal={kind === 'placeholder' ? undefined : ''}>
   {
     kind === 'placeholder' && (
       <p class="study-media__label text-meta">{label}</p>
@@ -113,6 +116,10 @@ const mediaPoster = poster ? withBase(poster) : undefined;
         <img src={mediaSrc} alt={alt} />
       </picture>
     )
+  }
+  {
+    // Loaded when the page is idle, as the compare slider (the sheet scrolls inside its own panel).
+    live === 'components' && <LetaComponentSheet client:idle />
   }
   {
     kind === 'image' && mediaSrc && !!phones?.length && (
@@ -438,6 +445,11 @@ const mediaPoster = poster ? withBase(poster) : undefined;
     .study-media__dots circle {
       animation: none;
     }
+  }
+
+  /* The live component sheet sits over its picture. */
+  .study-media--live {
+    position: relative;
   }
 
   /* Light/dark compare (Figma 4257:35298): fills the case study's box (1024 x 400, 1024 x 700 on phones). */
