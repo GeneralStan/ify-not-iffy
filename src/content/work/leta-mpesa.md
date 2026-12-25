@@ -19,11 +19,13 @@ metrics:
     label: Time to first delivery
   - value: 3x conversion
     label: From 4.7% to 15% of app visitors
-# Figma hero 4307:55907 (Amber/150, no stroke).
+# Figma hero 4307:55907 (Amber/200, no stroke).
 hero:
   kind: image
   src: /work/leta-mpesa/hero.webp
   alt: Two screens of the Leta Express mini app, the Home page with operating hours and a delivery in transit.
+# The work card's tile colour (ProjectGrid), so the hero matches the card it opened from.
+heroTile: var(--color-amber-200)
 overview:
   body: |-
     Leta's mini app lets merchants and everyday users in Kenya request, pay for and track last-mile deliveries inside the M-PESA app, where they already buy airtime, send money and take loans. I led the design in a one-week sprint, a third of the usual three weeks, using AI for journeys, PRDs and visual assets. After launch, few merchants who opened the app booked a delivery. I cut the steps on that path, which reduced time to value by 69% and raised conversion from 4.7% to 15%.

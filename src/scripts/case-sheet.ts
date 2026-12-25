@@ -31,6 +31,9 @@ const desktop = window.matchMedia('(min-width: 1024px)');
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const DRAG_CLOSE_PX = 120;
 const PANEL_MS = 500;
+/* How long past its end to wait for a glide that never reports finishing (a background tab). Roomy, so a
+   busy computer that starts the glide late still lands it instead of snapping it into place. */
+const LAND_GRACE_MS = 800;
 const PANEL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 /* Desktop: the image eases in and out across the gap between the card and the drawer's hero. */
 const GLIDE_EASE_DESKTOP = 'cubic-bezier(0.65, 0, 0.35, 1)';
@@ -186,7 +189,7 @@ const inView = (r: DOMRect) => r.bottom > 0 && r.top < window.innerHeight && r.r
 
 /** A fixed copy of the card's media. Its content keeps the card's size and only scales uniformly,
     so nothing stretches while the box itself grows into the hero's shape. */
-function makeGhost(card: HTMLElement, at: DOMRect, radius: string) {
+function makeGhost(card: HTMLElement, at: DOMRect, look: Look) {
   const node = document.createElement('div');
   node.className = 'case-ghost';
   node.setAttribute('aria-hidden', 'true');
@@ -195,13 +198,26 @@ function makeGhost(card: HTMLElement, at: DOMRect, radius: string) {
     top: `${at.top}px`,
     width: `${at.width}px`,
     height: `${at.height}px`,
-    borderRadius: radius,
+    ...look,
   });
   const media = card.cloneNode(true) as HTMLElement;
   media.removeAttribute('data-skeleton');
   media.classList.remove('is-skeleton');
   media.classList.add('case-ghost__media');
   media.style.visibility = 'visible';
+  // A copied <img> loads again, so the copy flew as an empty box until it arrived: paint the
+  // picture that is already on the card into a canvas instead.
+  const pictures = card.querySelectorAll('img');
+  media.querySelectorAll('img').forEach((copy, i) => {
+    const picture = pictures[i];
+    if (!picture?.complete || !picture.naturalWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = copy.className;
+    canvas.width = picture.naturalWidth;
+    canvas.height = picture.naturalHeight;
+    canvas.getContext('2d')?.drawImage(picture, 0, 0);
+    copy.replaceWith(canvas);
+  });
   const box = rectOf(card);
   media.style.width = `${box.width}px`;
   media.style.height = `${box.height}px`;
@@ -210,21 +226,41 @@ function makeGhost(card: HTMLElement, at: DOMRect, radius: string) {
   return { node, media, box };
 }
 
-/* Where the browser window sits in its box, as shares of the box width (x, y, w). These match
-   StudyMedia.astro: the work card (Case Study Card 4094:775) and the drawer hero (Figma 4192:24709);
-   on phones the hero uses the card's composition. */
+/** A box's own colour and corners. The copy takes both from the real card and the real hero, so it
+    leaves and lands without a change of colour or rounding. */
+const lookOf = (el: Element) => {
+  const { backgroundColor, borderTopLeftRadius } = getComputedStyle(el);
+  return { backgroundColor, borderRadius: borderTopLeftRadius };
+};
+type Look = ReturnType<typeof lookOf>;
+
+/* Where the browser window sits in its box, as shares of the box width (x, y, w), for the loading
+   skeleton, which has no window to measure yet. These match StudyMedia.astro's hero (Figma
+   4192:24709); on phones the hero uses the card's composition. */
 const CARD_WINDOW = { x: 24.5 / 572, y: 94 / 572, w: 523 / 572 };
 const HERO_WINDOW_DESKTOP = { x: 125 / 1024, y: 95 / 1024, w: 774 / 1024 };
 const phone = window.matchMedia('(max-width: 767px)');
 const heroWindow = () => (phone.matches ? CARD_WINDOW : HERO_WINDOW_DESKTOP);
-// Inside the box's 1px border, as the CSS places it (shares of the box's inner width).
-const windowIn = (r: DOMRect, g: { x: number; y: number; w: number }) => {
-  const inner = r.width - 2;
-  return { left: 1 + inner * g.x, top: 1 + inner * g.y, width: inner * g.w };
+/** The window's place in its box: measured from the real one (its laid-out position, so a reveal
+    that is still moving it doesn't count), or worked out for the skeleton. */
+const windowIn = (box: HTMLElement, r: DOMRect) => {
+  const win = box.querySelector<HTMLElement>('.browser-frame');
+  if (win) {
+    const { left, top, width } = getComputedStyle(win);
+    const { borderLeftWidth, borderTopWidth } = getComputedStyle(box);
+    const spot = {
+      left: parseFloat(left) + parseFloat(borderLeftWidth),
+      top: parseFloat(top) + parseFloat(borderTopWidth),
+      width: parseFloat(width),
+    };
+    if (Object.values(spot).every(Number.isFinite)) return spot;
+  }
+  const g = heroWindow();
+  return { left: r.width * g.x, top: r.width * g.y, width: r.width * g.w };
 };
 
 /**
- * Fly a card whose media is a browser window: the box (Stone/100) morphs from one rect to the other
+ * Fly a card whose media is a browser window: the box (in the card's tile colour) morphs from one rect to the other
  * while a copy of the window moves from its spot in the first box to its spot in the second, so it
  * lands exactly where the hero's own window is (no jump when the real hero takes over). The window
  * is sized in container units, so its bar and screen scale with its width.
@@ -232,9 +268,10 @@ const windowIn = (r: DOMRect, g: { x: number; y: number; w: number }) => {
 function flyWindow(
   from: DOMRect,
   to: DOMRect,
-  fromRadius: string,
-  toRadius: string,
+  fromLook: Look,
+  toLook: Look,
   card: HTMLElement,
+  hero: HTMLElement,
   win: HTMLElement,
   opening: boolean,
 ) {
@@ -263,39 +300,41 @@ function flyWindow(
   node.append(copy);
   document.body.append(node);
 
-  const fromWin = windowIn(from, opening ? CARD_WINDOW : heroWindow());
-  const toWin = windowIn(to, opening ? heroWindow() : CARD_WINDOW);
+  const fromWin = windowIn(opening ? card : hero, from);
+  const toWin = windowIn(opening ? hero : card, to);
   const onDesktop = desktop.matches;
   const timing: KeyframeAnimationOptions = {
     duration: onDesktop && opening ? GLIDE_MS_DESKTOP : PANEL_MS,
     easing: onDesktop && opening ? GLIDE_EASE_DESKTOP : PANEL_EASE,
     fill: 'forwards',
   };
-  const box = (r: DOMRect, radius: string) => ({
+  const box = (r: DOMRect, look: Look) => ({
     left: `${r.left}px`,
     top: `${r.top}px`,
     width: `${r.width}px`,
     height: `${r.height}px`,
-    borderRadius: radius,
+    ...look,
   });
   const place = (w: { left: number; top: number; width: number }) => ({
     left: `${w.left}px`,
     top: `${w.top}px`,
     width: `${w.width}px`,
   });
-  Object.assign(node.style, box(from, fromRadius));
+  Object.assign(node.style, box(from, fromLook));
   Object.assign(copy.style, place(fromWin));
-  const outer = node.animate([box(from, fromRadius), box(to, toRadius)], timing);
+  const outer = node.animate([box(from, fromLook), box(to, toLook)], timing);
   copy.animate([place(fromWin), place(toWin)], timing);
-  const limit = new Promise((resolve) => window.setTimeout(resolve, Number(timing.duration) + 120));
+  const limit = new Promise((resolve) => window.setTimeout(resolve, Number(timing.duration) + LAND_GRACE_MS));
   return { node, outer, landed: Promise.race([outer.finished.catch(() => undefined), limit]) };
 }
 
 /** Fly a copy of the card's media from one box to another. */
-function fly(from: DOMRect, to: DOMRect, fromRadius: string, toRadius: string, card: HTMLElement, opening: boolean) {
+function fly(from: DOMRect, to: DOMRect, card: HTMLElement, hero: HTMLElement, opening: boolean) {
+  const fromLook = lookOf(opening ? card : hero);
+  const toLook = lookOf(opening ? hero : card);
   const win = card.querySelector<HTMLElement>('.browser-frame');
-  if (win) return flyWindow(from, to, fromRadius, toRadius, card, win, opening);
-  const { node, media, box } = makeGhost(card, from, fromRadius);
+  if (win) return flyWindow(from, to, fromLook, toLook, card, hero, win, opening);
+  const { node, media, box } = makeGhost(card, from, fromLook);
   const scaleAt = (r: DOMRect) => Math.min(r.width / box.width, r.height / box.height);
   const onDesktop = desktop.matches;
   const timing: KeyframeAnimationOptions = {
@@ -303,26 +342,27 @@ function fly(from: DOMRect, to: DOMRect, fromRadius: string, toRadius: string, c
     easing: onDesktop && opening ? GLIDE_EASE_DESKTOP : PANEL_EASE,
     fill: 'forwards',
   };
-  const frame = (r: DOMRect, radius: string) => ({
+  const frame = (r: DOMRect, look: Look) => ({
     left: `${r.left}px`,
     top: `${r.top}px`,
     width: `${r.width}px`,
     height: `${r.height}px`,
-    borderRadius: radius,
+    ...look,
   });
-  const outer = node.animate([frame(from, fromRadius), frame(to, toRadius)], timing);
+  const outer = node.animate([frame(from, fromLook), frame(to, toLook)], timing);
   // A card whose still differs from its hero (M-Pesa: the phones sit differently in the 572 and
   // 1024 boxes) fades into the hero image as it flies, so it lands exactly on the real hero.
   const heroSrc = card.dataset.hero;
   if (heroSrc) {
-    const hero = document.createElement('img');
-    hero.className = 'case-ghost__hero';
-    hero.src = heroSrc;
-    hero.alt = '';
+    const image = document.createElement('img');
+    image.className = 'case-ghost__hero';
+    image.decoding = 'sync';
+    image.src = heroSrc;
+    image.alt = '';
     // As the hero box shows it: whole on desktop, cropped to the card's shape on phones.
-    hero.style.objectFit = phone.matches ? 'cover' : 'contain';
-    node.append(hero);
-    hero.animate([{ opacity: opening ? 0 : 1 }, { opacity: opening ? 1 : 0 }], timing);
+    image.style.objectFit = phone.matches ? 'cover' : 'contain';
+    node.append(image);
+    image.animate([{ opacity: opening ? 0 : 1 }, { opacity: opening ? 1 : 0 }], timing);
   }
   media.animate(
     [
@@ -332,7 +372,7 @@ function fly(from: DOMRect, to: DOMRect, fromRadius: string, toRadius: string, c
     timing,
   );
   // Never wait on the animation alone (a background tab may not run it).
-  const limit = new Promise((resolve) => window.setTimeout(resolve, Number(timing.duration) + 120));
+  const limit = new Promise((resolve) => window.setTimeout(resolve, Number(timing.duration) + LAND_GRACE_MS));
   return { node, outer, landed: Promise.race([outer.finished.catch(() => undefined), limit]) };
 }
 
@@ -356,10 +396,27 @@ function dropGhost(fade = true) {
   current.node.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' }).finished.then(remove, remove);
 }
 
+/** Resolves once the hero has drawn its video's first frame or its image, so the copy never fades to
+    an empty window. Waits two seconds at most (a blocked autoplay shows its poster by then). */
+function heroDrawn(scope: HTMLElement) {
+  const box = scope.querySelector<HTMLElement>(HERO_BOX);
+  const video = box?.querySelector('video');
+  const image = box?.querySelector('img');
+  const drawn = new Promise<unknown>((resolve) => {
+    if (video) {
+      if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(() => resolve(undefined));
+      else (video as HTMLVideoElement).addEventListener('timeupdate', resolve, { once: true });
+    } else if (image) image.decode().then(resolve, resolve);
+    else resolve(undefined);
+  });
+  return Promise.race([drawn, new Promise((resolve) => window.setTimeout(resolve, 2000))]);
+}
+
 /** After landing, the copy moves into the hero box (so it scrolls with it) and stands in as the
     hero image until the real content is there. */
 function parkGhost(holder: HTMLElement | null) {
-  if (!ghost || !holder) return;
+  const box = holder?.querySelector('.study-media--hero');
+  if (!ghost || !holder || !box) return;
   ghost.node.getAnimations().forEach((animation) => animation.cancel());
   Object.assign(ghost.node.style, {
     position: 'absolute',
@@ -367,7 +424,7 @@ function parkGhost(holder: HTMLElement | null) {
     top: '0',
     width: '100%',
     height: '100%',
-    borderRadius: '20px',
+    ...lookOf(box),
     zIndex: '2',
   });
   holder.style.position = 'relative';
@@ -502,13 +559,15 @@ function closeButton() {
 
 /** Skeleton of the inner page, built from the same layout classes so its hero box sits exactly
     where the real one will (the card's image lands in it). */
-function skeleton() {
+function skeleton(tile = '') {
   const layout = el('div', 'case-layout case-layout--loading', { role: 'status', 'aria-label': 'Loading case study' });
   const rail = el('aside', 'case-rail');
   for (let i = 0; i < 4; i++) rail.append(el('div', 'skel skel--toc'));
   const main = el('div', 'case-main');
   const hero = el('div', 'case-hero');
   const media = el('div', 'case-hero__media');
+  // The card's tile colour, as heroTile sets it on the real page.
+  if (tile) media.style.setProperty('--hero-tile', tile);
   media.append(el('div', 'study-media study-media--hero skel'));
   const text = el('div', 'case-hero__text');
   ['title', 'title-2', 'facts'].forEach((kind) => text.append(el('div', `skel skel--${kind}`)));
@@ -520,7 +579,7 @@ function skeleton() {
   return layout;
 }
 
-function chrome() {
+function chrome(tile = '') {
   const node = el('div', 'case-sheet', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Case study' });
   const backdrop = el('button', 'case-sheet__backdrop', { type: 'button', 'aria-label': 'Close case study', tabindex: '-1' });
   backdrop.dataset.sheetClose = '';
@@ -530,7 +589,7 @@ function chrome() {
   grab.append(el('span', 'case-sheet__handle'));
   const scroll = el('div', 'case-sheet__scroll', { tabindex: '-1' });
   scroll.dataset.sheetScroll = '';
-  scroll.append(skeleton());
+  scroll.append(skeleton(tile));
   const edge = (side: string) => {
     const node = el('span', `sheet-edge sheet-edge--${side}`, { 'aria-hidden': 'true' });
     node.append(el('span', ''), el('span', ''));
@@ -698,7 +757,7 @@ function close(fromHistory = false) {
   const hero = node.querySelector<HTMLElement>(HERO_BOX);
   const card = cardFor(url)?.querySelector<HTMLElement>('.project-card__media');
   if (!reduced.matches && hero && card && inView(rectOf(hero)) && inView(rectOf(card))) {
-    const flight = fly(rectOf(hero), rectOf(card), '20px', getComputedStyle(card).borderRadius, card, false);
+    const flight = fly(rectOf(hero), rectOf(card), card, hero, false);
     ghost = { node: flight.node, card };
     hero.style.visibility = 'hidden';
     card.style.visibility = 'hidden';
@@ -715,7 +774,11 @@ function fillFrom(doc: Document, node: HTMLElement, scroll: HTMLElement) {
   node.setAttribute('aria-label', doc.title.split(' — ')[0] || 'Case study');
   document.title = doc.title;
   disconnectLazyVideos(scroll);
-  scroll.replaceChildren(document.importNode(layout, true));
+  const content = document.importNode(layout, true);
+  // The hero is already in place when it takes over (from the card's copy, or sliding in with the
+  // page), so it skips the rise and fade that media further down gets.
+  content.querySelectorAll('.case-hero__media [data-media-reveal]').forEach((media) => media.classList.add('is-in'));
+  scroll.replaceChildren(content);
   // Scripts inserted this way never run, and the layout carries Astro's island loader (the Leta
   // light/dark compare is a React island). Recreate each one so it runs and the island hydrates;
   // the loader guards its own custom element, so opening a case study twice is safe.
@@ -741,7 +804,8 @@ async function open(url: string, push = true) {
   pageTitle = document.title;
   const key = new URL(url, location.href).pathname;
   const page = load(url);
-  const node = chrome();
+  const card = cardFor(url)?.querySelector<HTMLElement>('.project-card__media');
+  const node = chrome(card?.style.getPropertyValue('--tile'));
   node.dataset.caseUrl = url;
   const scroll = node.querySelector<HTMLElement>('[data-sheet-scroll]')!;
   // Already fetched (hovered or touched first): it slides in with the real content.
@@ -751,12 +815,11 @@ async function open(url: string, push = true) {
   if (push) history.pushState({ ...history.state, caseSheet: true }, '', url);
 
   // The card's image starts gliding towards the hero box straight away.
-  const card = cardFor(url)?.querySelector<HTMLElement>('.project-card__media');
   const hero = node.querySelector<HTMLElement>(HERO_BOX);
   const panel = node.querySelector<HTMLElement>('.case-sheet__panel')!;
   let landed: Promise<unknown> = Promise.resolve();
   if (!reduced.matches && card && hero && inView(rectOf(card))) {
-    const flight = fly(rectOf(card), restingRect(hero, panel), getComputedStyle(card).borderRadius, '20px', card, true);
+    const flight = fly(rectOf(card), restingRect(hero, panel), card, hero, true);
     ghost = { node: flight.node, card };
     card.style.visibility = 'hidden';
     hero.style.visibility = 'hidden';
@@ -779,7 +842,8 @@ async function open(url: string, push = true) {
     }
     parkGhost(scroll.querySelector<HTMLElement>('.case-hero__media'));
   }
-  // The real hero is in place: the copy fades away over it.
+  // The real hero is in place: the copy fades away over it, once it has a picture to show.
+  if (ghost) await heroDrawn(scroll);
   window.setTimeout(() => sheet === node && !closing && dropGhost(), 60);
 }
 
@@ -851,8 +915,6 @@ async function switchStudy(link: HTMLAnchorElement) {
 
   emitStudyClosed();
   fillFrom(doc, node, scroll);
-  // The hero arrives with the page; only what is further down reveals on scroll.
-  scroll.querySelectorAll('.case-hero__media [data-media-reveal]').forEach((media) => media.classList.add('is-in'));
   scroll.scrollTop = 0;
   history.replaceState(history.state, '', url);
   node.dataset.caseUrl = url;

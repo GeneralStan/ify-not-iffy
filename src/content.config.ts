@@ -129,7 +129,7 @@ const work = defineCollection({
       .default([]),
     hero: visual,
     /** The hero box's background: the colour token of the work card's tile, so the hero matches
-        the card it opened from. Image heroes carry their own background and leave this out. */
+        the card it opened from (behind an image hero too, for the glide between the two). */
     heroTile: z.string().optional(),
     overview: z.object({
       body: z.string(),

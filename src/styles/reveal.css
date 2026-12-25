@@ -163,10 +163,6 @@
   border-radius: 8px;
 }
 
-.case-layout--loading .study-media--hero.skel {
-  border-radius: 20px;
-}
-
 .case-layout--loading .skel--toc {
   height: 16px;
   margin-bottom: 12px;

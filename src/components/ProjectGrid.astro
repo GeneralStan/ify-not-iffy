@@ -30,6 +30,8 @@ const projects = [
     title: 'Boosting conversion on the Leta Express M-Pesa mini-app',
     impact: [['69%', 'Faster time to value'], ['3x', 'Conversion rate']],
     // Figma Home 4570:3142, the Tile (Amber phones), exported at 2x; the drawer hero is 4307:55907.
+    // Amber/200, the still's own colour: it shows around the still while it glides into the hero.
+    tile: 'var(--color-amber-200)',
     image: '/work/leta-mpesa/tile.webp',
     hero: '/work/leta-mpesa/hero.webp',
   },
@@ -59,7 +61,8 @@ const projects = [
   impact: [string, string][];
   n: number;
   video?: { src: string; poster: string; screen: boolean };
-  /** The Tile's background colour (a colour token), for a card whose tile holds a video. */
+  /** The Tile's background colour (a colour token). Every card that opens needs one: the card-to-hero
+      glide and the loading hero use it (case-sheet.ts). */
   tile?: string;
   /** The Figma card's whole 556x400 Tile, exported at 2x with its colour. */
   image?: string;
